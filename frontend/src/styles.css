@@ -104,6 +104,8 @@ ul, ol { list-style: none; }
 .trace-pending { display: flex; align-items: center; gap: 8px; padding: 12px; }
 .spinner { width: 14px; height: 14px; border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: text-bottom; animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
 
 /* ============================================================
    3) 스킨 — 토큰만 참조해서 색·글꼴·테두리를 입힌다
@@ -123,6 +125,7 @@ button, input, select { font: inherit; color: inherit; }
 .msg-user { background: var(--color-user-bg); color: var(--color-user-text); }
 .msg-character { background: var(--color-surface-alt); }
 .msg-pending { color: var(--color-text-muted); }
+.caret { background: var(--color-accent); }
 .msg-error { background: var(--color-error-bg); color: var(--color-error-text); }
 .msg-name { font-size: 12px; font-weight: 700; color: var(--color-accent); }
 .msg-reply { font-family: var(--font-voice); font-size: 16px; white-space: pre-wrap; }

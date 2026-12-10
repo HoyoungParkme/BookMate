@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchBooks, sendChat, MOCK } from "./api";
-import type { Book, SourceTarget, ThreadItem, TraceStep } from "./types";
+import { fetchBooks, sendChatStream, MOCK } from "./api";
+import type { Book, ChatResponse, SourceTarget, ThreadItem, TraceStep } from "./types";
 import ChapterPanel from "./components/ChapterPanel";
 import ChatThread from "./components/ChatThread";
 import LibraryPanel from "./components/LibraryPanel";
@@ -78,25 +78,50 @@ export default function App() {
     if (!book || !character || !q || pending || selected.length === 0) return;
     const myEpoch = epoch.current;
     setQuestion("");
-    setThread((t) => [...t, { kind: "user", id: nextId++, text: q }]);
+    const replyId = nextId++;
+    const empty: ChatResponse = { sessionId: "", reply: "", interpretation: "", evidence: [], trace: [], status: "answered" };
+    /** 스트리밍 중인 인물 말풍선을 고친다. */
+    const patchReply = (change: (data: ChatResponse) => ChatResponse, streaming = true) =>
+      setThread((t) =>
+        t.map((item) => (item.kind === "reply" && item.id === replyId ? { ...item, streaming, data: change(item.data) } : item)),
+      );
+    setThread((t) => [
+      ...t,
+      { kind: "user", id: nextId++, text: q },
+      { kind: "reply", id: replyId, data: empty, streaming: true },
+    ]);
+    setTrace([]);
     setPending(true);
     try {
-      const res = await sendChat({
-        bookId: book.id,
-        characterId: character.id,
-        chapters: selected,
-        question: q,
-        sessionId: sessionId.current,
-        ragEnabled,
-        deep,
-      });
-      if (myEpoch !== epoch.current) return;
-      sessionId.current = res.sessionId;
-      setTrace(res.trace ?? []);
-      setThread((t) => [...t, { kind: "reply", id: nextId++, data: res }]);
+      await sendChatStream(
+        {
+          bookId: book.id,
+          characterId: character.id,
+          chapters: selected,
+          question: q,
+          sessionId: sessionId.current,
+          ragEnabled,
+          deep,
+        },
+        (event) => {
+          if (myEpoch !== epoch.current) return;
+          if (event.type === "trace") {
+            setTrace(event.trace);
+            patchReply((data) => ({ ...data, evidence: event.evidence }));
+          } else if (event.type === "delta") {
+            patchReply((data) => ({ ...data, reply: data.reply + event.text }));
+          } else if (event.type === "done") {
+            const { type: _type, ...res } = event;
+            sessionId.current = res.sessionId;
+            setTrace(res.trace ?? []);
+            patchReply(() => res, false);
+          }
+        },
+      );
     } catch (e) {
       if (myEpoch !== epoch.current) return;
-      setThread((t) => [...t, { kind: "error", id: nextId++, text: (e as Error).message }]);
+      const text = (e as Error).message;
+      setThread((t) => t.map((item) => (item.id === replyId ? { kind: "error", id: replyId, text } : item)));
     } finally {
       if (myEpoch === epoch.current) setPending(false);
     }
@@ -126,7 +151,7 @@ export default function App() {
 
       <main className="chat">
         {loadError && <p className="error-box">책 정보를 불러오지 못했습니다: {loadError}</p>}
-        <ChatThread items={thread} characterName={characterName} pending={pending} elapsed={elapsed} onOpenSource={setSource} />
+        <ChatThread items={thread} characterName={characterName} elapsed={elapsed} onOpenSource={setSource} />
         <form
           className="composer"
           onSubmit={(e) => {
