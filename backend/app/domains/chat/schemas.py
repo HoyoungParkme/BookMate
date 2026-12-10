@@ -34,6 +34,17 @@ class ChatResponse(CamelModel):
     status: str
 
 
+class Paragraph(CamelModel):
+    id: str
+    text: str
+
+
+class ChapterResponse(CamelModel):
+    chapter: int
+    title: str
+    paragraphs: list[Paragraph]
+
+
 class MessageOut(CamelModel):
     id: int
     role: str
@@ -49,3 +60,15 @@ class MessagesResponse(CamelModel):
     session_id: str
     chapters: list[int]
     messages: list[MessageOut]
+
+
+class IndexStatus(CamelModel):
+    ready: bool
+    index_error: str
+
+
+class RefreshResponse(CamelModel):
+    ready: bool
+    books: list[dict]
+    ms: int
+    trace: list[dict]

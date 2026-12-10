@@ -25,6 +25,38 @@ export interface Evidence {
   paragraphIds: string[];
 }
 
+export interface Paragraph {
+  id: string;
+  text: string;
+}
+
+export interface ChapterText {
+  chapter: number;
+  title: string;
+  paragraphs: Paragraph[];
+}
+
+/** 원문 보기에서 열 위치: 누른 문단과, 같은 근거에 함께 인용된 문단들 */
+export interface SourceTarget {
+  chapter: number;
+  chapterTitle: string;
+  paragraphId: string;
+  citedIds: string[];
+}
+
+export interface IndexStatus {
+  ready: boolean;
+  indexError: string;
+}
+
+/** 새 책 색인 결과: 다시 읽은 작품 목록과 색인 과정 */
+export interface RefreshResult {
+  ready: boolean;
+  books: Book[];
+  ms: number;
+  trace: TraceStep[];
+}
+
 /** 검색 과정 한 단계. AutoRAG 서비스가 덧붙이는 필드는 그대로 보여 준다. */
 export interface TraceStep {
   step: string;

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { bookLook } from "../content";
 import type { GraphView } from "../graph";
 import type { Book } from "../types";
@@ -12,6 +13,7 @@ interface Props {
   graph: GraphView | null;
   graphAvailable: boolean;
   onOpenGraph: () => void;
+  library?: ReactNode;
 }
 
 /** 왼쪽: 읽고 있는 책과 "어디까지 읽었나요?" 선택 */
@@ -93,6 +95,8 @@ export default function Sidebar(props: Props) {
           </span>
         </button>
       )}
+
+      {props.library}
     </aside>
   );
 }

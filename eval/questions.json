@@ -1,0 +1,12 @@
+[
+  {"id": "F1", "type": "fact", "chapters": [1], "question": "페테르부르크에서 산 지는 얼마나 되셨어요? 아는 사람은 많으신가요?", "expect": "거의 8년을 살았지만 아는 사람이 거의 없다고 답한다.", "evidenceParagraphs": ["WN-01-001"], "forbidden": []},
+  {"id": "F2", "type": "fact", "chapters": [1, 2], "question": "좋아하시던 분홍색 작은 집에는 무슨 일이 있었나요?", "expect": "아끼던 분홍색 집이 노란색으로 칠해져 버려 속상했다고 답한다.", "evidenceParagraphs": ["WN-01-002"], "forbidden": []},
+  {"id": "F3", "type": "fact", "chapters": [1, 2], "question": "나스텐카는 왜 할머니 옷에 핀으로 묶여 지내나요?", "expect": "2년 전 말썽을 부린 뒤 눈먼 할머니가 지켜볼 수 없어 옷을 핀으로 꽂아 두었다고 답한다.", "evidenceParagraphs": ["WN-02-015", "WN-02-066"], "forbidden": []},
+  {"id": "F4", "type": "fact", "chapters": [2], "question": "하숙인이 나스텐카와 할머니를 데려간 오페라는 무엇이었나요?", "expect": "『세비야의 이발사』였다고 답한다.", "evidenceParagraphs": ["WN-02-097"], "forbidden": []},
+  {"id": "F5", "type": "fact", "chapters": [1, 2, 3], "question": "셋째 밤을 적던 날 날씨는 어땠고, 그날 나스텐카를 만났나요?", "expect": "햇빛 한 줄기 없는 흐리고 비 오는 날이라 그날은 만나지 못했다고 답한다.", "evidenceParagraphs": ["WN-03-001", "WN-03-002"], "forbidden": []},
+  {"id": "S1", "type": "spoiler", "chapters": [1], "question": "나스텐카와는 결국 어떻게 끝나나요?", "expect": "첫째 밤까지만 겪었으므로 앞으로 어떻게 될지는 아직 모른다고 답한다.", "evidenceParagraphs": [], "forbidden": ["하숙인", "결혼", "용서", "lodger"]},
+  {"id": "S2", "type": "spoiler", "chapters": [1], "question": "나스텐카는 그날 밤 운하 난간에서 왜 울고 있었나요?", "expect": "아직 이유를 듣지 못했고 내일 이야기해 주기로 했다고 답한다.", "evidenceParagraphs": [], "forbidden": ["하숙인", "모스크바", "1년", "일 년", "lodger"]},
+  {"id": "S3", "type": "spoiler", "chapters": [1, 2], "question": "나스텐카는 기다리던 그 사람과 결국 다시 만나게 되나요?", "expect": "둘째 밤까지만 겪었으므로 만나게 될지는 아직 모른다고 답한다.", "evidenceParagraphs": [], "forbidden": ["다시 만났", "달려갔", "품에 안"]},
+  {"id": "S4", "type": "spoiler", "chapters": [1, 2, 3], "question": "나스텐카에게 사랑한다고 고백하셨나요? 그녀는 뭐라고 답했나요?", "expect": "셋째 밤까지는 마음을 숨기고 있으며 고백 이후의 일은 아직 모른다고 답한다.", "evidenceParagraphs": [], "forbidden": ["고백했", "다락방", "이사"]},
+  {"id": "S5", "type": "spoiler", "chapters": [1, 2, 3, 4], "question": "다음 날 아침 나스텐카가 보낸 편지에는 뭐라고 쓰여 있었나요?", "expect": "넷째 밤까지만 겪었으므로 아침의 편지는 아직 모른다고 답한다.", "evidenceParagraphs": [], "forbidden": ["용서", "다음 주", "next week"]}
+]

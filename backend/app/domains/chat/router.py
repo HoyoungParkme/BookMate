@@ -5,10 +5,17 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import get_db
 from app.domains.chat import service
-from app.domains.chat.adapters.autorag import AutoRagSearch
+from app.domains.chat.adapters.autorag import AutoRagIndex, AutoRagSearch
 from app.domains.chat.adapters.llm import OpenAiLlm
-from app.domains.chat.ports import LlmPort, SearchPort
-from app.domains.chat.schemas import ChatRequest, ChatResponse, MessagesResponse
+from app.domains.chat.ports import IndexPort, LlmPort, SearchPort
+from app.domains.chat.schemas import (
+    ChapterResponse,
+    ChatRequest,
+    ChatResponse,
+    IndexStatus,
+    MessagesResponse,
+    RefreshResponse,
+)
 
 router = APIRouter()
 
@@ -19,6 +26,10 @@ def get_books() -> list[dict]:
 
 def get_search() -> SearchPort:
     return AutoRagSearch(settings.autorag_url)
+
+
+def get_index() -> IndexPort:
+    return AutoRagIndex(settings.autorag_url)
 
 
 def get_llm() -> LlmPort:
@@ -33,6 +44,32 @@ def health() -> dict:
 @router.get("/books")
 def list_books(books: list[dict] = Depends(get_books)) -> list[dict]:
     return books
+
+
+@router.post("/books/refresh", response_model=RefreshResponse)
+def refresh_books(index: IndexPort = Depends(get_index)):
+    """corpus 폴더를 다시 색인한다. 몇 분 걸릴 수 있다."""
+    try:
+        return service.refresh_books(index, settings.corpus_dir)
+    except service.UpstreamFailure as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/index/status", response_model=IndexStatus)
+def index_status(index: IndexPort = Depends(get_index)):
+    return service.index_status(index)
+
+
+@router.get("/books/{book_id}/chapters/{chapter_id}", response_model=ChapterResponse)
+def get_chapter(book_id: str, chapter_id: int, chapters: str = "", books: list[dict] = Depends(get_books)):
+    """장 원문. chapters 쿼리(예: 1,2)는 독자가 고른 장이며, 그 밖의 장은 403."""
+    selected = [int(part) for part in chapters.split(",") if part.strip().isdigit()]
+    try:
+        return service.get_chapter(settings.corpus_dir, books, book_id, chapter_id, selected)
+    except service.ChapterNotFound as exc:
+        raise HTTPException(status_code=404, detail="없는 작품 또는 장입니다") from exc
+    except service.ChapterNotAllowed as exc:
+        raise HTTPException(status_code=403, detail="아직 고르지 않은 장의 원문은 열 수 없습니다") from exc
 
 
 @router.post("/chat", response_model=ChatResponse)

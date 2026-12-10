@@ -1,4 +1,4 @@
-import type { Book, ChatRequest, ChatResponse } from "./types";
+import type { Book, ChapterText, ChatRequest, ChatResponse, IndexStatus, RefreshResult } from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:8000";
 /** VITE_MOCK=1 이거나 `npm run dev:mock` 이면 백엔드 없이 내장 응답으로 화면을 띄운다(개발용). */
@@ -24,6 +24,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function fetchBooks(): Promise<Book[]> {
   if (MOCK) return Promise.resolve(mockBooks);
   return request<Book[]>("/api/books");
+}
+
+export function fetchIndexStatus(): Promise<IndexStatus> {
+  if (MOCK) return Promise.resolve({ ready: true, indexError: "" });
+  return request<IndexStatus>("/api/index/status");
+}
+
+/** corpus 폴더를 다시 색인한다. 몇 분 걸릴 수 있다. */
+export function refreshBooks(): Promise<RefreshResult> {
+  if (MOCK) return mockRefresh();
+  return request<RefreshResult>("/api/books/refresh", { method: "POST" });
+}
+
+/** 장 원문. chapters 는 독자가 고른 장이며, 그 밖의 장은 서버가 403 으로 막는다. */
+export function fetchChapter(bookId: string, chapterId: number, chapters: number[]): Promise<ChapterText> {
+  if (MOCK) return mockChapter(bookId, chapterId, chapters);
+  return request<ChapterText>(`/api/books/${bookId}/chapters/${chapterId}?chapters=${chapters.join(",")}`);
 }
 
 export function sendChat(body: ChatRequest): Promise<ChatResponse> {
@@ -78,6 +95,46 @@ const PASSAGES = [
     text: "So now you understand, reader, in what sense I am acquainted with all Petersburg.",
   },
 ];
+
+function mockRefresh(): Promise<RefreshResult> {
+  return new Promise((resolve) =>
+    setTimeout(
+      () =>
+        resolve({
+          ready: true,
+          books: [...mockBooks],
+          ms: 1500,
+          trace: [
+            { step: "scan", detail: `corpus 에서 책 ${mockBooks.length}권 발견`, ms: 40 },
+            { step: "link", detail: "장 폴더 연결", ms: 60 },
+            { step: "index", detail: "AutoRAG 색인 완료", ms: 1400 },
+          ],
+        }),
+      1500,
+    ),
+  );
+}
+
+const MOCK_TEXT: Record<string, string> = {
+  ...Object.fromEntries(PASSAGES.map((p) => [p.id, p.text])),
+  "NU-01-001":
+    "I am a sick man.... I am a spiteful man. I am an unattractive man. I believe my liver is diseased. However, I know nothing at all about my disease, and do not know for certain what ails me.",
+};
+
+function mockChapter(bookId: string, chapterId: number, chapters: number[]): Promise<ChapterText> {
+  const chapter = mockBooks.find((b) => b.id === bookId)?.chapters.find((c) => c.id === chapterId);
+  if (!chapter) return Promise.reject(new Error("없는 작품 또는 장입니다"));
+  if (!chapters.includes(chapterId)) return Promise.reject(new Error("아직 고르지 않은 장의 원문은 열 수 없습니다"));
+  const prefix = bookId === "white-nights" ? "WN" : "NU";
+  return Promise.resolve({
+    chapter: chapterId,
+    title: chapter.title,
+    paragraphs: Array.from({ length: Math.min(chapter.paragraphs, 40) }, (_, i) => {
+      const id = `${prefix}-${String(chapterId).padStart(2, "0")}-${String(i + 1).padStart(3, "0")}`;
+      return { id, text: MOCK_TEXT[id] ?? "It was a wonderful night, such a night as is only possible when we are young, dear reader." };
+    }),
+  });
+}
 
 /** 질문에 "결국"·"결말"이 들어가면 out_of_scope, "오류"가 들어가면 502 를 흉내 낸다. */
 function mockChat(body: ChatRequest): Promise<ChatResponse> {

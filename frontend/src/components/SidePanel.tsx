@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { formatMs, splitPassages } from "../evidence";
-import type { ChatResponse, TraceStep } from "../types";
+import type { ChatResponse, SourceTarget, TraceStep } from "../types";
 
 export type PanelTab = "evidence" | "trace";
 
@@ -16,6 +16,7 @@ interface Props {
   onToggleRag: (on: boolean) => void;
   open: boolean;
   onClose: () => void;
+  onOpenSource: (target: SourceTarget) => void;
 }
 
 const KNOWN_KEYS = new Set(["step", "detail", "ms", "scope"]);
@@ -66,7 +67,7 @@ export default function SidePanel(props: Props) {
 
       <div className="panel-body" ref={listRef}>
         {tab === "evidence" ? (
-          <EvidenceView reply={reply} question={props.question} focused={focused} />
+          <EvidenceView reply={reply} question={props.question} focused={focused} onOpenSource={props.onOpenSource} />
         ) : (
           <TraceView {...props} />
         )}
@@ -75,7 +76,17 @@ export default function SidePanel(props: Props) {
   );
 }
 
-function EvidenceView({ reply, question, focused }: { reply: ChatResponse | null; question: string; focused: number | null }) {
+function EvidenceView({
+  reply,
+  question,
+  focused,
+  onOpenSource,
+}: {
+  reply: ChatResponse | null;
+  question: string;
+  focused: number | null;
+  onOpenSource: (target: SourceTarget) => void;
+}) {
   if (!reply) {
     return (
       <>
@@ -122,6 +133,17 @@ function EvidenceView({ reply, question, focused }: { reply: ChatResponse | null
               <p className="source-text" lang="en">
                 {p.text}
               </p>
+              {p.id && (
+                <button
+                  type="button"
+                  className="btn-link source-open"
+                  onClick={() =>
+                    onOpenSource({ chapter: ev.chapter, chapterTitle: ev.chapterTitle, paragraphId: p.id, citedIds: ev.paragraphIds })
+                  }
+                >
+                  앞뒤 문장 보기
+                </button>
+              )}
             </div>
           ))}
         </article>

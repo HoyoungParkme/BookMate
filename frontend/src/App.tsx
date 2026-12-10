@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchBooks, sendChat } from "./api";
 import { bookLook, josa } from "./content";
-import type { Book, ThreadItem } from "./types";
+import type { Book, SourceTarget, ThreadItem } from "./types";
 import Sidebar from "./components/Sidebar";
+import LibraryPanel from "./components/LibraryPanel";
+import SourceViewer from "./components/SourceViewer";
 import ChatThread from "./components/ChatThread";
 import SidePanel, { type PanelTab } from "./components/SidePanel";
 import RelationView, { type GraphSelection } from "./components/RelationView";
@@ -28,6 +30,7 @@ export default function App() {
   const [focusedEvidence, setFocusedEvidence] = useState<number | null>(null);
   const [panelTab, setPanelTab] = useState<PanelTab>("evidence");
   const [panelOpen, setPanelOpen] = useState(false);
+  const [source, setSource] = useState<SourceTarget | null>(null);
   const [view, setView] = useState<View>("chat");
   const [graphSel, setGraphSel] = useState<GraphSelection>(null);
   // 범위가 바뀌면 세션을 새로 시작한다. 늦게 도착한 이전 세션 응답은 epoch 비교로 버린다.
@@ -61,7 +64,11 @@ export default function App() {
   const character = book?.characters[0];
   const characterName = character?.name ?? "인물";
   const chapters = book?.chapters ?? [];
-  const selected = readTo == null ? [] : chapters.filter((c) => c.id <= readTo).map((c) => c.id);
+  // 원문 보기가 이 배열을 effect 의존성으로 쓰므로 범위가 바뀔 때만 새로 만든다.
+  const selected = useMemo(
+    () => (readTo == null ? [] : chapters.filter((c) => c.id <= readTo).map((c) => c.id)),
+    [chapters, readTo],
+  );
   const readToTitle = chapters.find((c) => c.id === readTo)?.title ?? "";
   const look = bookLook(book?.id ?? "");
   const chapterTitle = (id: number) => chapters.find((c) => c.id === id)?.title ?? `${id}장`;
@@ -101,6 +108,7 @@ export default function App() {
     setPending(false);
     setActiveReplyId(null);
     setFocusedEvidence(null);
+    setSource(null);
     setThread(notice ? [{ kind: "notice", id: nextId++, text: notice }] : []);
   }
 
@@ -190,6 +198,14 @@ export default function App() {
         graph={graph}
         graphAvailable={graphAvailable}
         onOpenGraph={() => setView("graph")}
+        library={
+          <LibraryPanel
+            onBooks={(list) => {
+              setBooks(list);
+              setBookId((cur) => (cur && list.some((b) => b.id === cur) ? cur : (list[0]?.id ?? null)));
+            }}
+          />
+        }
       />
 
       <main className="main">
@@ -335,7 +351,11 @@ export default function App() {
         onToggleRag={setRagEnabled}
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
+        onOpenSource={setSource}
       />
+      )}
+      {book && source && (
+        <SourceViewer bookId={book.id} selected={selected} target={source} onClose={() => setSource(null)} />
       )}
       {panelOpen && <div className="scrim" onClick={() => setPanelOpen(false)} aria-hidden="true" />}
     </div>
