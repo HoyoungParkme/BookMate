@@ -61,3 +61,15 @@ class MessagesResponse(CamelModel):
     session_id: str
     chapters: list[int]
     messages: list[MessageOut]
+
+
+class IndexStatus(CamelModel):
+    ready: bool
+    index_error: str
+
+
+class RefreshResponse(CamelModel):
+    ready: bool
+    books: list[dict]
+    ms: int
+    trace: list[dict]
