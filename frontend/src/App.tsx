@@ -147,6 +147,10 @@ export default function App() {
   const activeData = activeReply?.kind === "reply" ? activeReply.data : null;
   const activeQuestion = activeReply?.kind === "reply" ? activeReply.question : "";
 
+  /** 대화가 시작됐는지. 시작 전 질문하기 화면은 "이어 읽기" 카드가 장 고르기를 맡는다 */
+  const hasChat = thread.some((item) => item.kind !== "notice");
+  const landing = !!book && !hasChat && activeView === "chat" && !loadError;
+
   function resetConversation(notice?: string) {
     epoch.current += 1;
     inflight.current?.abort();
@@ -308,6 +312,7 @@ export default function App() {
         loading={loading}
         onPickBook={pickBook}
         onPickChapter={pickChapter}
+        hideChapters={landing}
         graph={graph}
         graphAvailable={graphAvailable}
         onOpenGraph={() => setView("graph")}
@@ -400,7 +405,9 @@ export default function App() {
               books={books}
               bookId={bookId}
               onPick={pickBook}
-              compact={thread.some((item) => item.kind !== "notice")}
+              readTo={readTo}
+              onPickChapter={pickChapter}
+              compact={hasChat}
             />
           )}
           <ChatThread
@@ -414,16 +421,7 @@ export default function App() {
             scopeLabel={readTo == null ? "" : `${chapters[0]?.title}~${readToTitle}`}
             activeReplyId={activeReplyId}
             focusedEvidence={focusedEvidence}
-            intro={
-              !book
-                ? null
-                : noSelection
-                  ? {
-                      title: "어디까지 읽으셨나요?",
-                      body: `${josa(characterName, "은", "는")} 고른 장까지만 기억해요.`,
-                    }
-                  : { title: "", body: "" }
-            }
+            intro={book ? { title: "", body: "" } : null}
             suggestions={noSelection ? [] : look.suggestions}
             onAsk={(q) => void ask(q)}
             onShowEvidence={showEvidence}
