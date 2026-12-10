@@ -25,16 +25,16 @@ class FakeSearch:
         self.calls = []
         self.fail = False
 
-    def search(self, query, book_id, chapters):
+    def search(self, queries, book_id, chapters, deep):
         if self.fail:
             raise ExternalServiceError("검색 실패")
-        self.calls.append((query, book_id, chapters))
+        self.calls.append((queries, book_id, chapters))
         return {
             "mode": "retrieve",
             "results": [
-                {"chapter": 1, "title": "First Night", "summary": "", "excerpts": ["[WN-01-004] I met her. " + "x" * 900], "confidence": 0.9},
-                {"chapter": 3, "title": "Third Night", "summary": "", "excerpts": ["[WN-03-001] spoiler"], "confidence": 0.8},
-                {"chapter": None, "title": "?", "summary": "", "excerpts": ["no chapter"], "confidence": None},
+                {"chapter": 1, "excerpt": "[WN-01-004] I met her. " + "x" * 900, "score": 0.9, "foundBy": ["q"]},
+                {"chapter": 3, "excerpt": "[WN-03-001] spoiler", "score": 0.8, "foundBy": ["q"]},
+                {"chapter": None, "excerpt": "no chapter", "score": 0, "foundBy": []},
             ],
             "trace": [{"step": "retrieve", "detail": "2 hits", "ms": 12}],
         }
@@ -103,7 +103,7 @@ def test_chat_filters_evidence_and_persists_two_messages(ctx):
     evidence = data["evidence"][0]
     assert evidence["chapterTitle"] == "첫째 밤"
     assert evidence["paragraphIds"] == ["WN-01-004"]
-    assert len(evidence["excerpt"]) == 700
+    assert len(evidence["excerpt"]) == 1500
     assert "spoiler" not in llm.calls[-1][-1]["content"]
 
     messages = client.get(f"/api/sessions/{data['sessionId']}/messages").json()["messages"]

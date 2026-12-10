@@ -19,6 +19,7 @@ export default function App() {
   const [pending, setPending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [ragEnabled, setRagEnabled] = useState(true);
+  const [deep, setDeep] = useState(false);
   const [question, setQuestion] = useState("");
   const [source, setSource] = useState<SourceTarget | null>(null);
   // 범위가 바뀌면 세션을 새로 시작한다. 늦게 도착한 이전 세션 응답은 epoch 비교로 버린다.
@@ -87,6 +88,7 @@ export default function App() {
         question: q,
         sessionId: sessionId.current,
         ragEnabled,
+        deep,
       });
       if (myEpoch !== epoch.current) return;
       sessionId.current = res.sessionId;
@@ -161,6 +163,8 @@ export default function App() {
           elapsed={elapsed}
           ragEnabled={ragEnabled}
           onToggleRag={setRagEnabled}
+          deep={deep}
+          onToggleDeep={setDeep}
         />
       </aside>
 

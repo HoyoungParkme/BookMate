@@ -1,0 +1,8 @@
+{
+  "name": "bookmate-autorag",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@autorag/librarian": "2.17.2"
+  }
+}
