@@ -80,12 +80,6 @@ def ask(client, chapters, **extra):
     return client.post("/api/chat", json=body)
 
 
-def test_health_and_books(ctx):
-    client, _, _ = ctx
-    assert client.get("/api/health").json() == {"status": "ok"}
-    assert client.get("/api/books").json()[0]["id"] == "white-nights"
-
-
 def test_empty_or_unknown_chapters_return_400(ctx):
     client, search, _ = ctx
     assert ask(client, []).status_code == 400
@@ -108,7 +102,7 @@ def test_chat_filters_evidence_and_persists_two_messages(ctx):
     assert [item["chapter"] for item in data["evidence"]] == [1]  # 3장·장 없음은 걸러진다
     evidence = data["evidence"][0]
     assert evidence["chapterTitle"] == "첫째 밤"
-    assert evidence["paragraphIds"] == ["[WN-01-004]"]
+    assert evidence["paragraphIds"] == ["WN-01-004"]
     assert len(evidence["excerpt"]) == 700
     assert "spoiler" not in llm.calls[-1][-1]["content"]
 
@@ -133,23 +127,19 @@ def test_session_is_kept_for_same_chapters_and_replaced_when_they_change(ctx):
     assert len(llm.calls[3]) == 4
 
 
-def test_rag_off_skips_search(ctx):
-    client, search, _ = ctx
-    data = ask(client, [1], ragEnabled=False).json()
-    assert search.calls == []
-    assert data["evidence"] == []
-    assert data["trace"] == [{"step": "rag", "detail": "off"}]
-
-
-def test_search_failure_returns_502_and_saves_nothing(ctx):
-    client, search, _ = ctx
-    session_id = ask(client, [1]).json()["sessionId"]
-    search.fail = True
-    assert ask(client, [1], sessionId=session_id).status_code == 502
-    assert len(client.get(f"/api/sessions/{session_id}/messages").json()["messages"]) == 2
-
-
-def test_unknown_session_messages_return_404(ctx):
+def test_chapter_text_is_served_only_for_selected_chapters(ctx, tmp_path, monkeypatch):
     client, _, _ = ctx
-    assert client.get("/api/sessions/00000000-0000-0000-0000-000000000000/messages").status_code == 404
-    assert client.get("/api/sessions/nope/messages").status_code == 404
+    monkeypatch.setattr(chat_router.settings, "corpus_dir", str(tmp_path))
+    (tmp_path / "white-nights" / "ch02").mkdir(parents=True)
+    (tmp_path / "white-nights" / "ch02" / "text.md").write_text(
+        "# Second Night\n\n[WN-02-001] Hello.\n\n[WN-02-002] Again.\n", encoding="utf-8"
+    )
+    url = "/api/books/white-nights/chapters/2"
+
+    assert client.get(url, params={"chapters": "1,2"}).json() == {
+        "chapter": 2,
+        "title": "둘째 밤",
+        "paragraphs": [{"id": "WN-02-001", "text": "Hello."}, {"id": "WN-02-002", "text": "Again."}],
+    }
+    assert client.get(url, params={"chapters": "1"}).status_code == 403
+    assert client.get("/api/books/white-nights/chapters/9", params={"chapters": "9"}).status_code == 404

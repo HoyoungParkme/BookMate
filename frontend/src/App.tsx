@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchBooks, sendChat, MOCK } from "./api";
-import type { Book, ThreadItem, TraceStep } from "./types";
+import type { Book, SourceTarget, ThreadItem, TraceStep } from "./types";
 import ChapterPanel from "./components/ChapterPanel";
 import ChatThread from "./components/ChatThread";
+import SourceViewer from "./components/SourceViewer";
 import TracePanel from "./components/TracePanel";
 
 let nextId = 1;
@@ -17,6 +18,7 @@ export default function App() {
   const [elapsed, setElapsed] = useState(0);
   const [ragEnabled, setRagEnabled] = useState(true);
   const [question, setQuestion] = useState("");
+  const [source, setSource] = useState<SourceTarget | null>(null);
   // 범위가 바뀌면 세션을 새로 시작한다. 늦게 도착한 이전 세션 응답은 epoch 비교로 버린다.
   const sessionId = useRef<string | undefined>(undefined);
   const epoch = useRef(0);
@@ -46,6 +48,7 @@ export default function App() {
     sessionId.current = undefined;
     setPending(false);
     setTrace([]);
+    setSource(null);
     const titles = book.chapters.filter((c) => sorted.includes(c.id)).map((c) => c.title);
     setThread(
       titles.length
@@ -99,7 +102,7 @@ export default function App() {
 
       <main className="chat">
         {loadError && <p className="error-box">책 정보를 불러오지 못했습니다: {loadError}</p>}
-        <ChatThread items={thread} characterName={characterName} pending={pending} elapsed={elapsed} />
+        <ChatThread items={thread} characterName={characterName} pending={pending} elapsed={elapsed} onOpenSource={setSource} />
         <form
           className="composer"
           onSubmit={(e) => {
@@ -132,6 +135,10 @@ export default function App() {
           onToggleRag={setRagEnabled}
         />
       </aside>
+
+      {book && source && (
+        <SourceViewer bookId={book.id} selected={selected} target={source} onClose={() => setSource(null)} />
+      )}
     </div>
   );
 }

@@ -34,6 +34,17 @@ class ChatResponse(CamelModel):
     status: str
 
 
+class Paragraph(CamelModel):
+    id: str
+    text: str
+
+
+class ChapterResponse(CamelModel):
+    chapter: int
+    title: str
+    paragraphs: list[Paragraph]
+
+
 class MessageOut(CamelModel):
     id: int
     role: str

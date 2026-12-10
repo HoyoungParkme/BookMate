@@ -9,12 +9,21 @@ from sqlalchemy.orm import Session
 from app.domains.chat import crud
 from app.domains.chat.models import ChatSession
 from app.domains.chat.ports import ExternalServiceError, LlmPort, SearchPort
-from app.domains.chat.schemas import ChatRequest, ChatResponse, Evidence, MessageOut, MessagesResponse
+from app.domains.chat.schemas import (
+    ChapterResponse,
+    ChatRequest,
+    ChatResponse,
+    Evidence,
+    MessageOut,
+    MessagesResponse,
+    Paragraph,
+)
 
 MAX_EVIDENCE = 6
 MAX_EXCERPT_CHARS = 700
 HISTORY_MESSAGES = 6
-PARAGRAPH_ID = re.compile(r"\[WN-\d{2}-\d{3}\]")
+PARAGRAPH_ID = re.compile(r"\[(WN-\d{2}-\d{3})\]")
+PARAGRAPH_LINE = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]\s*(.*)", re.DOTALL)
 STATUSES = {"answered", "insufficient_evidence", "out_of_scope"}
 
 QUERY_PROMPT = (
@@ -53,12 +62,38 @@ class UpstreamFailure(Exception):
     """검색 서비스나 모델 호출이 실패했다 (502)."""
 
 
+class ChapterNotFound(Exception):
+    """없는 작품이거나 없는 장이다 (404)."""
+
+
+class ChapterNotAllowed(Exception):
+    """독자가 고르지 않은 장이다 (403)."""
+
+
 def load_books(corpus_dir: str) -> list[dict]:
     """`{corpus_dir}/*/book.json` 을 모두 읽어 작품 목록을 돌려준다."""
     return [
         json.loads(path.read_text(encoding="utf-8"))
         for path in sorted(Path(corpus_dir).glob("*/book.json"))
     ]
+
+
+def get_chapter(corpus_dir: str, books: list[dict], book_id: str, chapter_id: int, selected: list[int]) -> ChapterResponse:
+    """장 원문(`{corpus_dir}/{book_id}/chNN/text.md`)을 문단 단위로 돌려준다. 고르지 않은 장은 열지 않는다."""
+    book = next((item for item in books if item["id"] == book_id), None)
+    chapter = next((item for item in (book or {}).get("chapters", []) if item["id"] == chapter_id), None)
+    path = Path(corpus_dir) / book_id / f"ch{chapter_id:02d}" / "text.md"
+    if chapter is None or not path.is_file():
+        raise ChapterNotFound(f"{book_id}/{chapter_id}")
+    if chapter_id not in selected:
+        raise ChapterNotAllowed(chapter_id)
+    blocks = re.split(r"\n\s*\n", path.read_text(encoding="utf-8"))
+    matches = (PARAGRAPH_LINE.match(block.strip()) for block in blocks)
+    return ChapterResponse(
+        chapter=chapter_id,
+        title=chapter["title"],
+        paragraphs=[Paragraph(id=match[1], text=match[2].strip()) for match in matches if match],
+    )
 
 
 def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPort, llm: LlmPort) -> ChatResponse:
