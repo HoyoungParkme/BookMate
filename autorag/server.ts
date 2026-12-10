@@ -54,6 +54,7 @@ function writeConfig(): void {
 			api: "openai-completions",
 			baseUrl,
 			apiKeyEnv: "OPENAI_API_KEY",
+			reasoning: false,
 		},
 		// 판단 모델(Jev) 대신 같은 채팅 모델이 판단하게 한다. 별도 키가 필요 없다.
 		jev: { backend: "sllm", sllm: { model: { provider: "bookmate", id: env("AGENT_MODEL", env("CHAT_MODEL")) } } },
@@ -122,6 +123,8 @@ const chapterOf = (source: string | undefined): number | null => {
 
 /** Agent는 한 번에 검색 하나만 처리하므로 요청을 줄 세운다. */
 let queue: Promise<unknown> = Promise.resolve();
+// 먼저 응답한 깊이 찾기가 뒤에서 마저 도는 작업. 다음 검색은 이것이 끝난 뒤 시작한다.
+let leftover: Promise<unknown> = Promise.resolve();
 
 async function search(body: SearchBody) {
 	const chapters = [...new Set(body.chapters)].sort((a, b) => a - b);
@@ -141,22 +144,38 @@ async function search(body: SearchBody) {
 		const query = body.queries[body.queries.length - 1] ?? "";
 		let final: Awaited<ReturnType<typeof agent.searchDocuments>> | undefined;
 		// Agent 탐색은 오래 걸릴 수 있어 제한 시간을 둔다. 넘기면 빠른 검색으로 넘어간다.
+		// 첫 답(preliminary)에 범위 안 근거가 있으면 바로 돌려준다. 뒤따르는 재검증은 1~2분 더 걸리므로
+		// 뒤에서 마저 끝나게 두고(leftover), 다음 검색은 그것이 끝난 뒤에 시작한다.
 		const limit = AbortSignal.timeout(Number(env("DEEP_TIMEOUT_MS", "90000")));
-		try {
-			for await (const event of agent.searchDocumentsStream(query, { scope, signal: limit })) {
-				if (event.type === "progress") {
-					// 진행 문장이 한 단어씩 늘어나며 오므로, 이어지는 문장은 마지막 줄을 갈아 끼운다.
-					const last = trace[trace.length - 1];
-					if (last?.step === "agent" && event.text.startsWith(String(last.detail))) trace.pop();
-					else if (last?.step === "agent") console.log(`[AutoRAG Agent] ${last.detail}`);
-					trace.push({ step: "agent", detail: event.text, ms: elapsed() });
+		let early: (() => void) | undefined;
+		const gotFirst = new Promise<void>((resolve) => (early = resolve));
+		let returned = false;
+		const loop = (async () => {
+			try {
+				for await (const event of agent.searchDocumentsStream(query, { scope, signal: limit })) {
+					if (returned) continue;
+					if (event.type === "preliminary" && event.response.results.some((r) => inScope(r.source))) {
+						final = event.response;
+						trace.push({ step: "agent", detail: "첫 답의 근거 확보 (재검증은 생략)", ms: elapsed() });
+						early?.();
+					}
+					if (event.type === "progress") {
+						// 진행 문장이 한 단어씩 늘어나며 오므로, 이어지는 문장은 마지막 줄을 갈아 끼운다.
+						const last = trace[trace.length - 1];
+						if (last?.step === "agent" && event.text.startsWith(String(last.detail))) trace.pop();
+						else if (last?.step === "agent") console.log(`[AutoRAG Agent] ${last.detail}`);
+						trace.push({ step: "agent", detail: event.text, ms: elapsed() });
+					}
+					if (event.type === "complete") final = event.response;
 				}
-				if (event.type === "complete") final = event.response;
+			} catch (error) {
+				console.error("deep search stopped:", String(error).slice(0, 300));
+				if (!returned) trace.push({ step: "agent", detail: `Agent 탐색 중단: ${limit.aborted ? "제한 시간 초과" : String(error).slice(0, 120)}`, ms: elapsed() });
 			}
-		} catch (error) {
-			console.error("deep search stopped:", String(error).slice(0, 300));
-			trace.push({ step: "agent", detail: `Agent 탐색 중단: ${limit.aborted ? "제한 시간 초과" : String(error).slice(0, 120)}`, ms: elapsed() });
-		}
+		})();
+		await Promise.race([loop, gotFirst]);
+		returned = true;
+		leftover = loop;
 		const all = final?.results ?? [];
 		const kept = all.filter((r) => inScope(r.source));
 		trace.push({
@@ -232,7 +251,7 @@ Bun.serve({
 				return Response.json({ error: "chapters and queries are required" }, { status: 400 });
 			if (!ready) return Response.json({ error: `index not ready ${indexError}` }, { status: 503 });
 			const run = queue.then(() => search(body));
-			queue = run.catch(() => undefined);
+			queue = run.catch(() => undefined).then(() => leftover);
 			try {
 				return Response.json(await run);
 			} catch (error) {
