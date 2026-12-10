@@ -20,3 +20,13 @@ class LlmPort(Protocol):
     def complete(self, messages: list[dict], json_mode: bool = False, temperature: float = 0.0) -> str:
         """채팅 메시지를 보내고 응답 본문 텍스트를 돌려준다."""
         ...
+
+
+class IndexPort(Protocol):
+    def status(self) -> dict:
+        """색인 상태를 돌려준다: {"ready": bool, "indexError": str}."""
+        ...
+
+    def refresh(self) -> dict:
+        """말뭉치 폴더를 다시 색인한다: {"ready": bool, "books": [str], "ms": int, "trace": [{step, detail, ms}]}."""
+        ...

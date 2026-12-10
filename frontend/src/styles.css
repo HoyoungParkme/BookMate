@@ -81,7 +81,14 @@ ul, ol { list-style: none; }
 
 .panel { padding: 14px 16px; display: flex; flex-direction: column; min-height: 0; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.chapter-panel { flex: 0 0 auto; }
+.library-panel { flex: 0 0 auto; }
+.library-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; }
+.library-error { margin-top: 8px; padding: 6px 10px; }
+.library-trace { margin-top: 8px; max-height: 120px; overflow-y: auto; }
+.library-trace li { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 8px; padding: 2px 0; }
+.book-select { padding: 4px 8px; }
+.chapter-panel { flex: 0 1 auto; max-height: 40%; }
+.chapter-list { min-height: 0; overflow-y: auto; }
 .trace-panel { flex: 1 1 0; min-height: 220px; }
 .chapter-item { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 8px; padding: 6px 4px; }
 .chapter-meta { text-align: right; }
@@ -102,7 +109,7 @@ ul, ol { list-style: none; }
    3) 스킨 — 토큰만 참조해서 색·글꼴·테두리를 입힌다
    ============================================================ */
 body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 
 .header { border-bottom: 1px solid var(--color-border); }
 .brand { font-size: 22px; font-weight: 800; color: var(--color-accent); letter-spacing: -0.02em; }
@@ -152,6 +159,12 @@ button, input { font: inherit; color: inherit; }
 .btn-link { background: none; border: 0; padding: 0; color: var(--color-accent); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; }
 
 .panel-title { font-size: 15px; font-weight: 800; }
+.index-status { font-size: 12.5px; font-weight: 600; color: var(--color-warn-text); }
+.index-ready { color: var(--color-accent); }
+.library-btn { font-size: 14px; }
+.library-btn .spinner { border-color: var(--color-accent-contrast); border-top-color: transparent; }
+.library-error { background: var(--color-error-bg); color: var(--color-error-text); border-radius: var(--radius-sm); font-size: 13px; }
+.book-select { font-family: var(--font-voice); font-size: 17px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; }
 .panel-note { font-size: 12.5px; color: var(--color-text-muted); }
 .chapter-item { cursor: pointer; border-radius: var(--radius-sm); }
 .chapter-item:hover { background: var(--color-surface-alt); }
