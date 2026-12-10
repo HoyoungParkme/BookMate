@@ -4,9 +4,10 @@ interface Props {
   chapters: Chapter[];
   selected: number[];
   onChange: (ids: number[]) => void;
+  characterName: string;
 }
 
-export default function ChapterPanel({ chapters, selected, onChange }: Props) {
+export default function ChapterPanel({ chapters, selected, onChange, characterName }: Props) {
   const allSelected = chapters.length > 0 && selected.length === chapters.length;
 
   function toggle(id: number) {
@@ -41,7 +42,7 @@ export default function ChapterPanel({ chapters, selected, onChange }: Props) {
       </ul>
       <p className="panel-note">
         {selected.length === 0
-          ? "읽은 장을 고르면 몽상가는 그 범위만 기억합니다."
+          ? `읽은 장을 고르면 ${characterName}은(는) 그 범위만 기억합니다.`
           : `${selected.length}개 장 선택됨 · 범위를 바꾸면 새 대화가 시작됩니다.`}
       </p>
     </section>

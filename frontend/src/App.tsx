@@ -3,13 +3,15 @@ import { fetchBooks, sendChat, MOCK } from "./api";
 import type { Book, SourceTarget, ThreadItem, TraceStep } from "./types";
 import ChapterPanel from "./components/ChapterPanel";
 import ChatThread from "./components/ChatThread";
+import LibraryPanel from "./components/LibraryPanel";
 import SourceViewer from "./components/SourceViewer";
 import TracePanel from "./components/TracePanel";
 
 let nextId = 1;
 
 export default function App() {
-  const [book, setBook] = useState<Book | null>(null);
+  const [books, setBooks] = useState<Book[]>([]);
+  const [bookId, setBookId] = useState("");
   const [loadError, setLoadError] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const [thread, setThread] = useState<ThreadItem[]>([]);
@@ -25,7 +27,7 @@ export default function App() {
 
   useEffect(() => {
     fetchBooks()
-      .then((books) => setBook(books[0] ?? null))
+      .then(setBooks)
       .catch((e: Error) => setLoadError(e.message));
   }, []);
 
@@ -37,8 +39,21 @@ export default function App() {
     return () => clearInterval(timer);
   }, [pending]);
 
+  const book = books.find((b) => b.id === bookId) ?? books[0] ?? null;
   const character = book?.characters[0];
-  const characterName = character?.name ?? "몽상가";
+  const characterName = character?.name ?? "인물";
+
+  /** 책을 바꾸면 장 선택·대화·세션을 비운다. */
+  function selectBook(id: string) {
+    setBookId(id);
+    setSelected([]);
+    epoch.current += 1;
+    sessionId.current = undefined;
+    setPending(false);
+    setTrace([]);
+    setSource(null);
+    setThread([]);
+  }
 
   function changeSelection(ids: number[]) {
     if (!book) return;
@@ -92,9 +107,16 @@ export default function App() {
       <header className="header">
         <h1 className="brand">BookMate</h1>
         {book && (
-          <p className="header-book">
-            『{book.title}』 <span className="muted">{book.author}</span>
-          </p>
+          <label className="header-book">
+            <select className="book-select" value={book.id} onChange={(e) => selectBook(e.target.value)} aria-label="작품 선택">
+              {books.map((b) => (
+                <option key={b.id} value={b.id}>
+                  『{b.title}』
+                </option>
+              ))}
+            </select>{" "}
+            <span className="muted">{book.author}</span>
+          </label>
         )}
         {MOCK && <span className="badge">목 모드</span>}
         <p className="header-character">대화 상대: {characterName}</p>
@@ -126,7 +148,13 @@ export default function App() {
       </main>
 
       <aside className="side">
-        <ChapterPanel chapters={book?.chapters ?? []} selected={selected} onChange={changeSelection} />
+        <LibraryPanel onBooks={setBooks} />
+        <ChapterPanel
+          chapters={book?.chapters ?? []}
+          selected={selected}
+          onChange={changeSelection}
+          characterName={characterName}
+        />
         <TracePanel
           trace={trace}
           pending={pending}

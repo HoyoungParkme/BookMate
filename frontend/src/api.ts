@@ -1,4 +1,4 @@
-import type { Book, ChapterText, ChatRequest, ChatResponse } from "./types";
+import type { Book, ChapterText, ChatRequest, ChatResponse, IndexStatus, RefreshResult } from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:8000";
 export const MOCK = import.meta.env.VITE_MOCK === "1";
@@ -21,8 +21,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function fetchBooks(): Promise<Book[]> {
-  if (MOCK) return Promise.resolve(mockBooks);
+  if (MOCK) return Promise.resolve([...mockBooks]);
   return request<Book[]>("/api/books");
+}
+
+export function fetchIndexStatus(): Promise<IndexStatus> {
+  if (MOCK) return Promise.resolve({ ready: true, indexError: "" });
+  return request<IndexStatus>("/api/index/status");
+}
+
+/** corpus 폴더를 다시 색인한다. 몇 분 걸릴 수 있다. */
+export function refreshBooks(): Promise<RefreshResult> {
+  if (MOCK) return mockRefresh();
+  return request<RefreshResult>("/api/books/refresh", { method: "POST" });
 }
 
 export function sendChat(body: ChatRequest): Promise<ChatResponse> {
@@ -36,13 +47,13 @@ export function sendChat(body: ChatRequest): Promise<ChatResponse> {
 
 /** 장 원문. chapters 는 독자가 고른 장이며, 그 밖의 장은 서버가 403 으로 막는다. */
 export function fetchChapter(bookId: string, chapterId: number, chapters: number[]): Promise<ChapterText> {
-  if (MOCK) return mockChapter(chapterId, chapters);
+  if (MOCK) return mockChapter(bookId, chapterId, chapters);
   return request<ChapterText>(`/api/books/${bookId}/chapters/${chapterId}?chapters=${chapters.join(",")}`);
 }
 
 // ---- 목(mock) 모드: VITE_MOCK=1 일 때 백엔드 없이 화면 확인용 ----
 
-const mockBooks: Book[] = [
+let mockBooks: Book[] = [
   {
     id: "white-nights",
     title: "백야",
@@ -59,8 +70,39 @@ const mockBooks: Book[] = [
   },
 ];
 
-function mockChapter(chapterId: number, chapters: number[]): Promise<ChapterText> {
-  const chapter = mockBooks[0].chapters.find((c) => c.id === chapterId);
+const mockSecondBook: Book = {
+  id: "notes-from-underground",
+  title: "지하로부터의 수기",
+  author: "표도르 도스토옙스키",
+  chapters: [
+    { id: 1, title: "1부 1장", titleEn: "Part I, Section I", paragraphs: 10 },
+    { id: 2, title: "1부 2장", titleEn: "Part I, Section II", paragraphs: 4 },
+    { id: 3, title: "1부 3장", titleEn: "Part I, Section III", paragraphs: 7 },
+  ],
+  characters: [{ id: "underground-man", name: "지하생활자" }],
+};
+
+/** 잠시 뒤 두 번째 책이 색인된 것처럼 흉내 낸다. */
+function mockRefresh(): Promise<RefreshResult> {
+  return new Promise((resolve) =>
+    setTimeout(() => {
+      mockBooks = [mockBooks[0], mockSecondBook];
+      resolve({
+        ready: true,
+        books: [...mockBooks],
+        ms: 1500,
+        trace: [
+          { step: "scan", detail: "corpus 에서 책 2권 발견 (mock)", ms: 40 },
+          { step: "link", detail: "notes-from-underground 3개 장 연결", ms: 60 },
+          { step: "index", detail: "AutoRAG 색인 완료", ms: 1400 },
+        ],
+      });
+    }, 1500),
+  );
+}
+
+function mockChapter(bookId: string, chapterId: number, chapters: number[]): Promise<ChapterText> {
+  const chapter = mockBooks.find((b) => b.id === bookId)?.chapters.find((c) => c.id === chapterId);
   if (!chapter) return Promise.reject(new Error("없는 작품 또는 장입니다"));
   if (!chapters.includes(chapterId)) return Promise.reject(new Error("아직 고르지 않은 장의 원문은 열 수 없습니다"));
   return Promise.resolve({
@@ -76,7 +118,7 @@ function mockChapter(chapterId: number, chapters: number[]): Promise<ChapterText
 /** 질문에 "결말"이 들어가면 out_of_scope, "오류"가 들어가면 에러를 흉내 낸다. */
 function mockChat(body: ChatRequest): Promise<ChatResponse> {
   const first = body.chapters[0];
-  const title = mockBooks[0].chapters.find((c) => c.id === first)?.title ?? "";
+  const title = mockBooks.find((b) => b.id === body.bookId)?.chapters.find((c) => c.id === first)?.title ?? "";
   const outOfScope = body.question.includes("결말");
   const reply: ChatResponse = {
     sessionId: body.sessionId ?? crypto.randomUUID(),

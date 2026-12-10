@@ -71,6 +71,19 @@ export interface ChatResponse {
   status: ChatStatus;
 }
 
+export interface IndexStatus {
+  ready: boolean;
+  indexError: string;
+}
+
+/** 새 책 색인 결과: 다시 읽은 작품 목록과 색인 과정 */
+export interface RefreshResult {
+  ready: boolean;
+  books: Book[];
+  ms: number;
+  trace: TraceStep[];
+}
+
 /** 대화창에 쌓이는 항목 */
 export type ThreadItem =
   | { kind: "notice"; id: number; text: string }
