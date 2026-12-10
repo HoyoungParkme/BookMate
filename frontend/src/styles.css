@@ -79,7 +79,7 @@ body {
     "top top"
     "side main";
 }
-.app.no-panel .openbook { max-width: 1040px; margin-left: auto; margin-right: auto; }
+.app.no-panel .openbook { margin-left: auto; margin-right: auto; }
 
 .topbar {
   grid-area: top;
@@ -963,3 +963,6 @@ body {
 .openbook-foot { margin: auto 0 0; padding-top: 18px; font-size: 13px; color: var(--text-muted); border-top: 1px solid #efe6d8; }
 
 .openbook { scrollbar-width: none; }
+
+/* 어느 책이든 같은 크기의 펼친 책. 화면이 낮으면 높이만 줄고 책 안에서 스크롤 */
+.openbook { width: min(1000px, calc(100% - 2 * var(--gutter))); height: 480px; align-self: center; }
