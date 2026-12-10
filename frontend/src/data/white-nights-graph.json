@@ -1,0 +1,2011 @@
+{
+ "bookId": "white-nights",
+ "characters": [
+  {
+   "id": "narrator",
+   "nameEn": "Narrator",
+   "first": [
+    1,
+    1
+   ],
+   "names": [
+    {
+     "label": "몽상가",
+     "from": [
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "old-man-fontanka",
+   "nameEn": "Old Man",
+   "first": [
+    1,
+    1
+   ],
+   "names": [
+    {
+     "label": "노인",
+     "from": [
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nastenka",
+   "nameEn": "Nastenka",
+   "first": [
+    1,
+    9
+   ],
+   "names": [
+    {
+     "label": "운하의 아가씨",
+     "from": [
+      1,
+      9
+     ]
+    },
+    {
+     "label": "나스텐카",
+     "from": [
+      2,
+      29
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obtrusive-gentleman",
+   "nameEn": "Obtrusive Gentleman",
+   "first": [
+    1,
+    11
+   ],
+   "names": [
+    {
+     "label": "불청객 신사",
+     "from": [
+      1,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grandmother",
+   "nameEn": "Grandmother",
+   "first": [
+    2,
+    66
+   ],
+   "names": [
+    {
+     "label": "할머니",
+     "from": [
+      2,
+      66
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fekla",
+   "nameEn": "Fekla",
+   "first": [
+    2,
+    66
+   ],
+   "names": [
+    {
+     "label": "페클라(하녀)",
+     "from": [
+      2,
+      66
+     ]
+    }
+   ]
+  },
+  {
+   "id": "old-lodger",
+   "nameEn": "Old Lodger",
+   "first": [
+    2,
+    71
+   ],
+   "names": [
+    {
+     "label": "옛 하숙인 노인",
+     "from": [
+      2,
+      71
+     ]
+    }
+   ]
+  },
+  {
+   "id": "new-lodger",
+   "nameEn": "New Lodger",
+   "first": [
+    2,
+    71
+   ],
+   "names": [
+    {
+     "label": "하숙인 청년",
+     "from": [
+      2,
+      71
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rosina",
+   "nameEn": "Rosina",
+   "first": [
+    2,
+    143
+   ],
+   "names": [
+    {
+     "label": "로지나",
+     "from": [
+      2,
+      143
+     ]
+    }
+   ]
+  },
+  {
+   "id": "matrona",
+   "nameEn": "Matrona",
+   "first": [
+    4,
+    55
+   ],
+   "names": [
+    {
+     "label": "마트로나",
+     "from": [
+      4,
+      55
+     ]
+    }
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "source": "narrator",
+   "target": "old-man-fontanka",
+   "label": "폰탄카에서 매일 마주침, 서로 알아봄",
+   "at": [
+    1,
+    1
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "운하 둑에서 우는 소녀를 발견하고 뒤따름",
+   "at": [
+    1,
+    9
+   ]
+  },
+  {
+   "source": "obtrusive-gentleman",
+   "target": "nastenka",
+   "label": "소녀를 쫓음",
+   "at": [
+    1,
+    12
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "obtrusive-gentleman",
+   "label": "불청객 신사를 막음",
+   "at": [
+    1,
+    12
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "팔짱을 끼고 보호함",
+   "at": [
+    1,
+    13
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "팔짱을 끼고 따름",
+   "at": [
+    1,
+    14
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "여성에게 처음으로 말을 걸고 자신의 내성적 성격을 고백함",
+   "at": [
+    1,
+    22
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 내성적인 태도를 좋아한다고 말함",
+   "at": [
+    1,
+    23
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "내성심을 잃으면 기회가 사라진다고 말함",
+   "at": [
+    1,
+    24
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 말에 기회가 무엇인지 묻고 부정적 반응",
+   "at": [
+    1,
+    25
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "몽상가가 여성과의 만남에 대한 갈망을 고백함",
+   "at": [
+    1,
+    28
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 사랑에 대해 묻음",
+   "at": [
+    1,
+    29
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "밤에 혼자 있는 소녀에게 다가감",
+   "at": [
+    1,
+    34
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "형제 같은 연민과 관심 표현",
+   "at": [
+    1,
+    36
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "손을 잡음, 위로와 친절한 말",
+   "at": [
+    1,
+    37
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "다음 날 만남 약속",
+   "at": [
+    1,
+    40
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "내일 같은 시간에 이곳에서 다시 만나기로 약속함",
+   "at": [
+    1,
+    43
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "내일 만나기로 약속하며 사랑에 빠지지 말라고 당부함",
+   "at": [
+    1,
+    45
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "손을 잡고 사랑에 빠지지 않겠다고 맹세함",
+   "at": [
+    1,
+    46
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "오랜 친구처럼 서로를 잘 안다고 말함",
+   "at": [
+    1,
+    47
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "신뢰를 표현하며 고민을 털어놓으려 함",
+   "at": [
+    1,
+    49
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "서로 내일에 대해 이야기하기로 약속함",
+   "at": [
+    1,
+    51
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "손을 잡고 안심시킴",
+   "at": [
+    2,
+    1
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "지난 하루 동안 걱정하며 기다림",
+   "at": [
+    2,
+    2
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "더 진지하게 행동하자고 제안함",
+   "at": [
+    2,
+    3
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "손을 꽉 잡음, 이야기 상대",
+   "at": [
+    2,
+    5
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 과거와 성격에 대해 질문함",
+   "at": [
+    2,
+    7
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "과거가 없다고 답함, 혼자임을 설명함",
+   "at": [
+    2,
+    8
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "혼자인지, 사람을 만나지 않는지 질문함",
+   "at": [
+    2,
+    11
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "대화 중",
+   "at": [
+    2,
+    15
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "대화 중",
+   "at": [
+    2,
+    23
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "이름을 묻고 대화함",
+   "at": [
+    2,
+    26
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "자신의 이름을 밝힘",
+   "at": [
+    2,
+    29
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가를 탐욕스러운 사람이라 부름",
+   "at": [
+    2,
+    31
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카를 친절한 소녀라고 칭함",
+   "at": [
+    2,
+    32
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카에게 이야기 시작",
+   "at": [
+    2,
+    34
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가의 이야기에 놀람과 질문",
+   "at": [
+    2,
+    39
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카와 대화, 이야기 계속함",
+   "at": [
+    2,
+    41
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 이야기 끝을 궁금해함",
+   "at": [
+    2,
+    41
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카에게 긴 이야기와 고백을 함",
+   "at": [
+    2,
+    44
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 말에 경청하고 손을 살짝 잡으며 동정심 표현",
+   "at": [
+    2,
+    48
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 삶을 걱정하며 함께 있길 바람",
+   "at": [
+    2,
+    51
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카를 천사로 여기며 행복을 느낌",
+   "at": [
+    2,
+    52
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "헤어지지 말자고 울먹임",
+   "at": [
+    2,
+    53
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카에게 자신의 감정과 고뇌 고백",
+   "at": [
+    2,
+    54
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "감정을 다스리며 둘이 함께할 것을 약속함",
+   "at": [
+    2,
+    55
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "자신의 이야기를 털어놓고 조언을 구함",
+   "at": [
+    2,
+    55
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "조언을 해주겠다고 약속함",
+   "at": [
+    2,
+    56
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "형제 같은 따뜻한 조언을 원함",
+   "at": [
+    2,
+    57
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "오래도록 좋아했을 것이라며 애정을 표현함",
+   "at": [
+    2,
+    58
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "손을 내밀어 교감함",
+   "at": [
+    2,
+    59
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "손을 내밀어 교감함",
+   "at": [
+    2,
+    60
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "grandmother",
+   "label": "할머니와 함께 생활, 옷을 핀으로 고정함",
+   "at": [
+    2,
+    66
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "fekla",
+   "label": "페클라가 나스텐카 대신 앉음",
+   "at": [
+    2,
+    66
+   ]
+  },
+  {
+   "source": "grandmother",
+   "target": "fekla",
+   "label": "페클라가 할머니 질문에 답하지 못함",
+   "at": [
+    2,
+    66
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "old-lodger",
+   "label": "옛 세입자 노인과 함께 살았음, 노인 사망",
+   "at": [
+    2,
+    71
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "새 세입자 청년에 대해 할머니에게 설명함",
+   "at": [
+    2,
+    71
+   ]
+  },
+  {
+   "source": "grandmother",
+   "target": "new-lodger",
+   "label": "새 세입자 청년을 세입자로 받아들임, 외모에 불만",
+   "at": [
+    2,
+    73
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "grandmother",
+   "label": "방 도배 약속 문의",
+   "at": [
+    2,
+    75
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "grandmother",
+   "label": "침실에서 계산기 가져옴",
+   "at": [
+    2,
+    75
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "부끄러움과 울음, 숙박인에게 들킴",
+   "at": [
+    2,
+    75
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "fekla",
+   "label": "책 전달 의사 전달",
+   "at": [
+    2,
+    76
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "nastenka",
+   "label": "프랑스어 책 선물 제안",
+   "at": [
+    2,
+    76
+   ]
+  },
+  {
+   "source": "grandmother",
+   "target": "new-lodger",
+   "label": "책 내용 도덕성 확인 요청",
+   "at": [
+    2,
+    76
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "계단에서 여러 차례 만남, 책에 대해 이야기함",
+   "at": [
+    2,
+    86
+   ]
+  },
+  {
+   "source": "grandmother",
+   "target": "nastenka",
+   "label": "나스텐카를 시켜 물건을 가져오게 함",
+   "at": [
+    2,
+    86
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "nastenka",
+   "label": "나스텐카에게 책 읽었는지 물음, 극장에 같이 가자고 제안함",
+   "at": [
+    2,
+    92
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "grandmother",
+   "label": "극장에 갈 때 할머니 몰래 가야 한다고 말함",
+   "at": [
+    2,
+    94
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "grandmother",
+   "label": "오페라 표를 주며 함께 가자고 제안함",
+   "at": [
+    2,
+    97
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "grandmother",
+   "label": "떠날 것을 알림",
+   "at": [
+    2,
+    105
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "떠나는 새 세입자에게 작별 인사 및 감정 표현",
+   "at": [
+    2,
+    106
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "nastenka",
+   "label": "결혼할 형편이 안 된다고 말함",
+   "at": [
+    2,
+    107
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "함께 살 수 없다고 말하며 사랑 고백",
+   "at": [
+    2,
+    108
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "nastenka",
+   "label": "손을 잡으며 위로",
+   "at": [
+    2,
+    109
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "nastenka",
+   "label": "결혼 약속은 못 하지만 돌아오면 행복할 것이라 약속",
+   "at": [
+    2,
+    110
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "비밀로 하기로 약속함",
+   "at": [
+    2,
+    111
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "새 세입자가 돌아왔지만 나타나지 않음",
+   "at": [
+    2,
+    113
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "위로하며 대화함",
+   "at": [
+    2,
+    115
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "슬픔을 돕고자 함",
+   "at": [
+    2,
+    118
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "가능성 물음",
+   "at": [
+    2,
+    119
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "편지 쓰자고 제안함",
+   "at": [
+    2,
+    120
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지 쓰기 거절함",
+   "at": [
+    2,
+    121
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "편지 쓰기 설득함",
+   "at": [
+    2,
+    122
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "강요하는 것 같아 못하겠다고 함",
+   "at": [
+    2,
+    123
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "약속과 권리에 대해 설명하며 설득함",
+   "at": [
+    2,
+    124
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지 쓰는 법을 묻고 답함",
+   "at": [
+    2,
+    125
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지 내용에 대해 이야기함",
+   "at": [
+    2,
+    133
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "기쁨과 감사의 대화",
+   "at": [
+    2,
+    135
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "기쁨과 감사의 대화",
+   "at": [
+    2,
+    136
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "과거 약속과 편지 전달 부탁",
+   "at": [
+    2,
+    138
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "rosina",
+   "label": "편지 속 이름",
+   "at": [
+    2,
+    143
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "rosina",
+   "label": "편지 속 이름 함께 부름",
+   "at": [
+    2,
+    143
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지 건네줌과 재회 약속",
+   "at": [
+    2,
+    144
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "손을 따뜻하게 잡음, 작별 인사 후 떠남",
+   "at": [
+    2,
+    145
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "내일 만나자고 인사함",
+   "at": [
+    2,
+    146
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "비 오면 만나지 않기로 약속함",
+   "at": [
+    3,
+    3
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "비가 와서 만나지 못함",
+   "at": [
+    3,
+    4
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "세 번째 만남, 행복과 애정 표현",
+   "at": [
+    3,
+    5
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가에게 친절하고 용기를 줌",
+   "at": [
+    3,
+    6
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가를 사랑하는 척하지만 다른 남자를 기다림",
+   "at": [
+    3,
+    7
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가의 사랑을 알아차리고 불행을 함께 느낌",
+   "at": [
+    3,
+    7
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가를 기다리며 기쁨과 기대를 보임",
+   "at": [
+    3,
+    8
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가를 좋아함, 사랑에 빠지지 않아서 고마워함",
+   "at": [
+    3,
+    11
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가의 손을 꽉 잡음",
+   "at": [
+    3,
+    12
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가를 친구 이상으로 소중히 여김",
+   "at": [
+    3,
+    13
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가의 손을 다시 잡음",
+   "at": [
+    3,
+    18
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "서로에 대한 애정 표현과 대화",
+   "at": [
+    3,
+    19
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "하루 동안의 일에 대해 이야기함",
+   "at": [
+    3,
+    21
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 말에 반응하며 질문함",
+   "at": [
+    3,
+    22
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "하루 일과를 설명함",
+   "at": [
+    3,
+    23
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "설명 도중 웃으며 말 끊음",
+   "at": [
+    3,
+    24
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "감정을 억누르며 더 자세히 설명함",
+   "at": [
+    3,
+    25
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 말을 이해하지 못함",
+   "at": [
+    3,
+    26
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "몽상가의 감정과 인상을 전달하려 함",
+   "at": [
+    3,
+    27
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가의 말을 중단시키고 의미를 알아챔",
+   "at": [
+    3,
+    28
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "팔을 잡고 웃으며 장난침",
+   "at": [
+    3,
+    29
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "사랑하지 않는다고 투정함",
+   "at": [
+    3,
+    30
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "시간을 세게 함",
+   "at": [
+    3,
+    31
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "수줍게 시간 확인함",
+   "at": [
+    3,
+    32
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "겁먹은 나스텐카를 위로함",
+   "at": [
+    3,
+    33
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "위로하며 여러 가능성 설명함",
+   "at": [
+    3,
+    34
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카에게 연인의 부재 이유 추측해 설명함",
+   "at": [
+    3,
+    35
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "내일 아침 일찍 가서 소식 알려달라고 부탁함",
+   "at": [
+    3,
+    36
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "주소를 반복해 알려줌",
+   "at": [
+    3,
+    37
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "눈물 흘리며 부드럽고 다정하게 대함",
+   "at": [
+    3,
+    38
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 몽상가와 자신을 비교함",
+   "at": [
+    3,
+    41
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카의 사랑을 인정하고 답함",
+   "at": [
+    3,
+    44
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "감사와 애정을 표현함",
+   "at": [
+    3,
+    47
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가가 자신을 위해 희생한다고 느낌",
+   "at": [
+    3,
+    47
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "내일 만나기로 약속, 손을 잡음",
+   "at": [
+    3,
+    51
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "함께 있을 것이라 다짐",
+   "at": [
+    3,
+    52
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카에 대한 외로움과 기다림 표현",
+   "at": [
+    3,
+    53
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카 집 근처까지 갔으나 부끄러워 돌아섬",
+   "at": [
+    3,
+    54
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "내일 나스텐카가 모든 것을 말해줄 것이라 기대",
+   "at": [
+    3,
+    55
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "밤 9시에 만나러 감, 나스텐카 발견",
+   "at": [
+    4,
+    1
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카를 부름",
+   "at": [
+    4,
+    2
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 빠르게 돌아봄",
+   "at": [
+    4,
+    3
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지에 대해 묻고 감정적으로 반응함",
+   "at": [
+    4,
+    6
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지가 없다는 말에 절망하고 눈물 흘림",
+   "at": [
+    4,
+    7
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지 내용과 상대방의 태도에 대해 이야기하며 혼란스러워함",
+   "at": [
+    4,
+    13
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카에게 그 남자에 대해 물어보러 가겠다고 말함",
+   "at": [
+    4,
+    14
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카에게 편지를 쓰라고 권함",
+   "at": [
+    4,
+    18
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "나스텐카가 그 남자를 더 이상 사랑하지 않는다고 말함",
+   "at": [
+    4,
+    19
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카를 진정시키고 앉히려 함",
+   "at": [
+    4,
+    21
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "손을 잡고 감정을 토로함",
+   "at": [
+    4,
+    24
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "감정을 참지 못하고 사랑을 고백함",
+   "at": [
+    4,
+    25
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "놀라움과 호기심으로 반응함",
+   "at": [
+    4,
+    26
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "무슨 일인지 물음",
+   "at": [
+    4,
+    27
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "사랑 고백을 준비하며 용서를 구함",
+   "at": [
+    4,
+    28
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "눈물을 닦으며 관심을 보임",
+   "at": [
+    4,
+    29
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "사랑을 고백함",
+   "at": [
+    4,
+    30
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "고백을 알고 있었으며 반응함",
+   "at": [
+    4,
+    31
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "자신의 감정이 깊어졌음을 설명함",
+   "at": [
+    4,
+    32
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "이해하지 못하며 이유를 묻고 혼란스러워함",
+   "at": [
+    4,
+    33
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "사랑 고백과 감정 고백",
+   "at": [
+    4,
+    35
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "몽상가를 앉히고 위로함",
+   "at": [
+    4,
+    36
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "사랑 고백 계속, 떠나려 함",
+   "at": [
+    4,
+    37
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "떠나지 말라고 함, 혼란 감춤",
+   "at": [
+    4,
+    38
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "사랑 고백과 감정 토로",
+   "at": [
+    4,
+    39
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "말하라고 격려함",
+   "at": [
+    4,
+    40
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "사랑의 마음과 혼란 설명",
+   "at": [
+    4,
+    41
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "눈물 닦아주며 위로, 함께 가자고 함",
+   "at": [
+    4,
+    42
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "떠나려 함, 고통 주는 것 같아 미안해함",
+   "at": [
+    4,
+    43
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "사랑 고백과 위로",
+   "at": [
+    4,
+    46
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "슬픔에 잠겨 어깨와 가슴에 머리 기대고 울음",
+   "at": [
+    4,
+    47
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "손을 꼭 잡고 위로와 설득",
+   "at": [
+    4,
+    47
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "과거 사랑 이야기와 현재 감정 고백",
+   "at": [
+    4,
+    48
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "미래 사랑에 대한 희망과 약속",
+   "at": [
+    4,
+    48
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "감격의 외침",
+   "at": [
+    4,
+    49
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "감정 조절 요청과 대화 전환 요구",
+   "at": [
+    4,
+    50
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "대화 수용과 행복 표현",
+   "at": [
+    4,
+    51
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "함께 웃고 울며 무의미한 대화",
+   "at": [
+    4,
+    52
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "자신의 생활 상황 고백",
+   "at": [
+    4,
+    53
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "fekla",
+   "label": "페클라도 함께 있음",
+   "at": [
+    4,
+    56
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "matrona",
+   "label": "마트로나가 상상력이 없다고 말함",
+   "at": [
+    4,
+    57
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "grandmother",
+   "label": "함께 살자고 제안함",
+   "at": [
+    4,
+    58
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "new-lodger",
+   "label": "젊은 남자와 함께 살 방을 빌릴 준비가 됨",
+   "at": [
+    4,
+    59
+   ]
+  },
+  {
+   "source": "grandmother",
+   "target": "new-lodger",
+   "label": "젊은 남자를 좋아함, 남편으로 생각하지는 않음",
+   "at": [
+    4,
+    60
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "대화 상대",
+   "at": [
+    4,
+    64
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "대화 상대",
+   "at": [
+    4,
+    65
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "거주 관련 이야기",
+   "at": [
+    4,
+    68
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "거주 관련 이야기",
+   "at": [
+    4,
+    71
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "문화 활동 계획 공유",
+   "at": [
+    4,
+    72
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "문화 활동 계획 의견 제시",
+   "at": [
+    4,
+    73
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "함께 걷고 이야기함, 손을 잡음",
+   "at": [
+    4,
+    75
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "집에 데려다 달라고 부탁함",
+   "at": [
+    4,
+    78
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "손을 떨며 가까이 붙음, 따뜻하고 다정한 키스",
+   "at": [
+    4,
+    86
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "new-lodger",
+   "label": "몽상가가 젊은 남자를 보고 심장 뛰기 시작함",
+   "at": [
+    4,
+    87
+   ]
+  },
+  {
+   "source": "new-lodger",
+   "target": "nastenka",
+   "label": "나스텐카가 손을 잡고 달려감, 서로 포옹함",
+   "at": [
+    4,
+    91
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "포옹 후 다시 나스텐카가 몽상가에게 돌아와 키스함",
+   "at": [
+    4,
+    91
+   ]
+  },
+  {
+   "source": "matrona",
+   "target": "narrator",
+   "label": "편지를 전달함",
+   "at": [
+    5,
+    2
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "편지를 받고 나스텐카로부터 온 것임을 앎",
+   "at": [
+    5,
+    5
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지에서 사랑과 용서를 구함",
+   "at": [
+    5,
+    7
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "사랑을 고백함",
+   "at": [
+    5,
+    8
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카의 말을 기억함",
+   "at": [
+    5,
+    9
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "상처를 주었지만 사랑은 변하지 않았다고 말함",
+   "at": [
+    5,
+    10
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "감사와 영원한 기억을 약속함",
+   "at": [
+    5,
+    11
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "편지로 사랑과 용서를 구함",
+   "at": [
+    5,
+    12
+   ]
+  },
+  {
+   "source": "nastenka",
+   "target": "narrator",
+   "label": "결혼 예정 남자에 대해 이야기함",
+   "at": [
+    5,
+    13
+   ]
+  },
+  {
+   "source": "matrona",
+   "target": "narrator",
+   "label": "방 청소하며 대화 시작",
+   "at": [
+    5,
+    18
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "matrona",
+   "label": "청소에 대해 묻고 응답함",
+   "at": [
+    5,
+    19
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "matrona",
+   "label": "15년 전과 같은 방에서 함께 있음",
+   "at": [
+    5,
+    22
+   ]
+  },
+  {
+   "source": "narrator",
+   "target": "nastenka",
+   "label": "나스텐카의 행복을 진심으로 바람",
+   "at": [
+    5,
+    23
+   ]
+  }
+ ]
+}

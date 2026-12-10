@@ -38,17 +38,28 @@ export default function SourceViewer({ bookId, selected, target, onClose }: Prop
   }, [onClose]);
 
   return (
-    <div className="source-backdrop" onClick={onClose}>
-      <aside className="source" role="dialog" aria-modal="true" aria-label="원문 보기" onClick={(e) => e.stopPropagation()}>
-        <header className="source-head">
-          <h2 className="panel-title">원문 보기 — {chapter?.title ?? target.chapterTitle}</h2>
-          <button className="btn-link" type="button" onClick={onClose} autoFocus>
-            닫기
+    <div className="viewer-backdrop" onClick={onClose}>
+      <aside className="viewer" role="dialog" aria-modal="true" aria-label="원문 보기" onClick={(e) => e.stopPropagation()}>
+        <header className="viewer-head">
+          <div>
+            <p className="viewer-kicker">원문 보기</p>
+            <h2 className="viewer-title">{chapter?.title ?? target.chapterTitle}</h2>
+          </div>
+          <button className="panel-close viewer-close" type="button" onClick={onClose} autoFocus aria-label="닫기">
+            ×
           </button>
         </header>
-        <div className="source-body" lang="en">
-          {error && <p className="error-box" lang="ko">원문을 열 수 없습니다: {error}</p>}
-          {!chapter && !error && <p className="muted" lang="ko">원문을 불러오는 중…</p>}
+        <div className="viewer-body" lang="en">
+          {error && (
+            <p className="library-error" lang="ko">
+              원문을 열 수 없어요: {error}
+            </p>
+          )}
+          {!chapter && !error && (
+            <p className="panel-lead" lang="ko">
+              원문을 불러오는 중
+            </p>
+          )}
           {chapter?.paragraphs.map((p) => {
             const focused = p.id === target.paragraphId;
             const cited = target.citedIds.includes(p.id);
@@ -56,9 +67,9 @@ export default function SourceViewer({ bookId, selected, target, onClose }: Prop
               <p
                 key={p.id}
                 ref={focused ? focusRef : undefined}
-                className={`source-p${focused ? " source-p-focus" : cited ? " source-p-cited" : ""}`}
+                className={`viewer-p${focused ? " is-focus" : cited ? " is-cited" : ""}`}
               >
-                <span className="source-id">{p.id}</span>
+                <span className="viewer-id">{p.id}</span>
                 {p.text}
               </p>
             );

@@ -44,11 +44,26 @@ export interface SourceTarget {
   citedIds: string[];
 }
 
+export interface IndexStatus {
+  ready: boolean;
+  indexError: string;
+}
+
+/** 새 책 색인 결과: 다시 읽은 작품 목록과 색인 과정 */
+export interface RefreshResult {
+  ready: boolean;
+  books: Book[];
+  ms: number;
+  trace: TraceStep[];
+}
+
+/** 검색 과정 한 단계. AutoRAG 서비스가 덧붙이는 필드는 그대로 보여 준다. */
 export interface TraceStep {
   step: string;
   detail?: string;
   ms?: number;
   scope?: string;
+  [key: string]: unknown;
 }
 
 export type ChatStatus = "answered" | "insufficient_evidence" | "out_of_scope";
@@ -79,22 +94,9 @@ export type ChatStreamEvent =
   | ({ type: "done" } & ChatResponse)
   | { type: "error"; detail: string };
 
-export interface IndexStatus {
-  ready: boolean;
-  indexError: string;
-}
-
-/** 새 책 색인 결과: 다시 읽은 작품 목록과 색인 과정 */
-export interface RefreshResult {
-  ready: boolean;
-  books: Book[];
-  ms: number;
-  trace: TraceStep[];
-}
-
 /** 대화창에 쌓이는 항목 */
 export type ThreadItem =
   | { kind: "notice"; id: number; text: string }
   | { kind: "user"; id: number; text: string }
-  | { kind: "reply"; id: number; data: ChatResponse; streaming?: boolean }
-  | { kind: "error"; id: number; text: string };
+  | { kind: "reply"; id: number; question: string; data: ChatResponse; streaming?: boolean }
+  | { kind: "error"; id: number; question: string; text: string };

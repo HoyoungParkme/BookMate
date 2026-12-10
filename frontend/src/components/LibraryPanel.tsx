@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchIndexStatus, refreshBooks } from "../api";
+import { formatMs } from "../evidence";
 import type { Book, IndexStatus, TraceStep } from "../types";
 
 interface Props {
@@ -56,27 +57,29 @@ export default function LibraryPanel({ onBooks }: Props) {
   }
 
   const problem = error || (!pending && status?.indexError) || "";
+  const label = pending ? `색인 중 ${elapsed}초` : status === null ? "상태 확인 중" : ready ? "색인 준비됨" : "색인 중";
 
   return (
-    <section className="panel library-panel">
-      <div className="panel-head">
-        <h2 className="panel-title">서재</h2>
-        <span className={`index-status${ready && !pending ? " index-ready" : ""}`} role="status">
-          {pending ? `색인 중… ${elapsed}초` : status === null ? "상태 확인 중…" : ready ? "색인 준비됨" : "색인 중…"}
+    <section className="library" aria-label="서재">
+      <div className="library-head">
+        <h2 className="side-label">서재</h2>
+        <span className={`index-status${ready && !pending ? " is-ready" : ""}`} role="status">
+          <i aria-hidden="true" />
+          {label}
         </span>
       </div>
-      <button type="button" className="btn-primary library-btn" disabled={pending} onClick={() => void refresh()}>
+      <button type="button" className="library-btn" disabled={pending} onClick={() => void refresh()}>
         {pending && <span className="spinner" aria-hidden="true" />}새 책 색인하기
       </button>
-      <p className="panel-note">corpus 폴더에 책을 넣고 누르면 AutoRAG가 색인합니다</p>
+      <p className="library-note">corpus 폴더에 책을 넣고 누르면 AutoRAG가 색인합니다.</p>
       {problem && <p className="library-error">{problem}</p>}
       {trace.length > 0 && (
         <ol className="library-trace">
           {trace.map((t, i) => (
             <li key={i}>
-              <span className="trace-step-name">{t.step}</span>
-              <span className="trace-detail">{t.detail}</span>
-              {t.ms != null && <span className="trace-ms">{t.ms.toLocaleString()} ms</span>}
+              <span className="trace-name">{t.step}</span>
+              <span className="library-trace-detail">{t.detail}</span>
+              {typeof t.ms === "number" && <span className="trace-ms">{formatMs(t.ms)}</span>}
             </li>
           ))}
         </ol>
