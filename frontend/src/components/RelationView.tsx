@@ -44,7 +44,7 @@ function placePeople(people: Person[], W: number, H: number): Record<string, Poi
   out[people[0].id] = { x: cx, y: cy };
   const rest = people.slice(1);
   const rx = Math.max(70, W / 2 - (W < NARROW ? 64 : 170));
-  const ry = Math.max(60, H / 2 - 80);
+  const ry = Math.max(60, H / 2 - 100);
   rest.forEach((p, i) => {
     const angle = -Math.PI / 2 + (2 * Math.PI * i) / rest.length;
     out[p.id] = { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
@@ -88,10 +88,10 @@ export default function RelationView(props: Props) {
           『{bookTitle}』 {readToTitle}까지의 인물
         </h2>
         <p className="relations-meta">
-          {graph.people.length}명 · 관계 {graph.relations.length}개 · 고른 장까지 나온 인물과 관계만 보여요
+          {graph.people.length}명 · 관계 {graph.relations.length}개
         </p>
         <p className="talk-bar">
-          <span>인물 카드에서 대화 상대를 골라 보세요 (최대 4명, 여럿이면 단체 대화)</span>
+          <span>대화할 인물을 고르세요 · 여럿이면 단체 대화 (최대 4명)</span>
           <button type="button" className="btn-primary" disabled={picked.length === 0} onClick={onTalk}>
             대화하기 ({picked.length}명)
           </button>
