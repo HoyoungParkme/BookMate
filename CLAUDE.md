@@ -3,6 +3,7 @@
 | 항목 | 규칙 |
 |---|---|
 | 브랜치 전략 | 운영 배포 없음: `main` + 작업 브랜치(`feat/` `fix/` `exp/`), 기능 단위 squash 머지 |
+| 작업 흐름 | 이슈(명세 작성) → 작업 브랜치(`feat/이슈번호-이름`) → PR(`Closes #번호`) → squash 머지 |
 | 커밋 | main 직접 커밋 금지, 의미 단위 커밋, force push 금지 |
 | 백엔드 | FastAPI, 도메인 아키텍처(`fastapi-domain-architecture` 스킬) |
 | 프론트엔드 | React + TypeScript + Vite |

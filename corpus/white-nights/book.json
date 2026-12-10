@@ -1,0 +1,43 @@
+{
+  "id": "white-nights",
+  "title": "백야",
+  "author": "표도르 도스토옙스키",
+  "chapters": [
+    {
+      "id": 1,
+      "title": "첫째 밤",
+      "titleEn": "First Night",
+      "paragraphs": 57
+    },
+    {
+      "id": 2,
+      "title": "둘째 밤",
+      "titleEn": "Second Night",
+      "paragraphs": 146
+    },
+    {
+      "id": 3,
+      "title": "셋째 밤",
+      "titleEn": "Third Night",
+      "paragraphs": 55
+    },
+    {
+      "id": 4,
+      "title": "넷째 밤",
+      "titleEn": "Fourth Night",
+      "paragraphs": 92
+    },
+    {
+      "id": 5,
+      "title": "아침",
+      "titleEn": "Morning",
+      "paragraphs": 23
+    }
+  ],
+  "characters": [
+    {
+      "id": "dreamer",
+      "name": "몽상가"
+    }
+  ]
+}
