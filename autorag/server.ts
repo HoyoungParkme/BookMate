@@ -33,7 +33,7 @@ function buildChapterSets(): string[] {
 			for (const id of picked) {
 				const ch = String(id).padStart(2, "0");
 				cpSync(join(CORPUS, book.name, `ch${ch}`, "text.md"), join(dir, `ch${ch}.md`));
-				// 인물 관계 카드(그 장까지의 내용만 담김)도 같은 범위에 함께 색인한다.
+				// 인물 관계 카드(그 장 원문만으로 만든 것)도 같은 범위에 함께 색인한다.
 				const relations = join(CORPUS, book.name, `ch${ch}`, "relations.md");
 				if (existsSync(relations)) cpSync(relations, join(dir, `rel-ch${ch}.md`));
 			}
@@ -148,7 +148,9 @@ async function search(body: SearchBody) {
 		// Agent 탐색은 오래 걸릴 수 있어 제한 시간을 둔다. 넘기면 빠른 검색으로 넘어간다.
 		// 첫 답(preliminary)에 범위 안 근거가 있으면 바로 돌려준다. 뒤따르는 재검증은 1~2분 더 걸리므로
 		// 뒤에서 마저 끝나게 두고(leftover), 다음 검색은 그것이 끝난 뒤에 시작한다.
-		const limit = AbortSignal.timeout(Number(env("DEEP_TIMEOUT_MS", "90000")));
+		// 응답을 돌려준 뒤 남은 Agent 작업은 stop 으로 끊는다. 그래야 다음 검색이 기다리지 않는다.
+		const stop = new AbortController();
+		const limit = AbortSignal.any([stop.signal, AbortSignal.timeout(Number(env("DEEP_TIMEOUT_MS", "90000")))]);
 		let early: (() => void) | undefined;
 		const gotFirst = new Promise<void>((resolve) => (early = resolve));
 		let returned = false;
@@ -177,6 +179,7 @@ async function search(body: SearchBody) {
 		})();
 		await Promise.race([loop, gotFirst]);
 		returned = true;
+		stop.abort();
 		leftover = loop;
 		const all = final?.results ?? [];
 		const kept = all.filter((r) => inScope(r.source));
@@ -227,13 +230,18 @@ Bun.serve({
 		if (url.pathname === "/refresh" && req.method === "POST") {
 			// 원문 폴더를 다시 읽어 범위 묶음을 만들고, 색인은 뒤에서 돌린다 (몇 분 걸려 연결 제한을 넘는다).
 			// 끝났는지는 /health 의 ready 로 확인한다.
-			const before = books;
-			books = buildChapterSets();
-			const added = books.filter((b) => !before.includes(b));
+			// 묶음 폴더 다시 만들기도 큐 안에서 한다. 진행 중인 검색이 읽던 파일을 지우지 않기 위해서다.
+			const found = readdirSync(CORPUS, { withFileTypes: true })
+				.filter((d) => d.isDirectory() && existsSync(join(CORPUS, d.name, "book.json")))
+				.map((d) => d.name);
+			const added = found.filter((b) => !books.includes(b));
 			indexing = true;
 			indexError = "";
 			const started = Date.now();
-			const run = queue.then(() => agent.refresh(false));
+			const run = queue.then(() => {
+				books = buildChapterSets();
+				return agent.refresh(false);
+			});
 			queue = run.catch(() => undefined);
 			run
 				.then(() => console.log(`refresh done in ${Date.now() - started}ms`))
@@ -246,10 +254,10 @@ Bun.serve({
 				});
 			return Response.json({
 				ready: false,
-				books,
+				books: found,
 				ms: 0,
 				trace: [
-					{ step: "scan", detail: `원문 폴더에서 책 ${books.length}권 확인 (새 책: ${added.join(", ") || "없음"})` },
+					{ step: "scan", detail: `원문 폴더에서 책 ${found.length}권 확인 (새 책: ${added.join(", ") || "없음"})` },
 					{ step: "index", detail: "AutoRAG 색인 시작. 바뀐 파일만 다시 임베딩합니다. 준비되면 상태가 '색인 준비됨'으로 바뀝니다." },
 				],
 			});
@@ -259,6 +267,11 @@ Bun.serve({
 			if (!Array.isArray(body.chapters) || body.chapters.length === 0 || !Array.isArray(body.queries) || body.queries.length === 0)
 				return Response.json({ error: "chapters and queries are required" }, { status: 400 });
 			if (!ready) return Response.json({ error: `index not ready ${indexError}` }, { status: 503 });
+			if (indexing) return Response.json({ error: "새 책을 색인하는 중입니다. 잠시 후 다시 물어봐 주세요." }, { status: 503 });
+			const picked = [...new Set(body.chapters)].sort((a, b) => a - b);
+			// 고른 장 묶음 폴더가 없으면(긴 책은 "처음부터 N장"만 있음) 조용히 0건을 내지 않고 알린다.
+			if (!existsSync(join(SETS, String(body.bookId), `s-${picked.join("-")}`)))
+				return Response.json({ error: `이 책은 1장부터 이어서 고른 범위만 검색할 수 있습니다 (${picked.join(", ")})` }, { status: 400 });
 			const run = queue.then(() => search(body));
 			queue = run.catch(() => undefined).then(() => leftover);
 			try {

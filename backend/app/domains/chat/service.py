@@ -25,7 +25,7 @@ from app.domains.chat.schemas import (
 MAX_EVIDENCE = 6
 MAX_EXCERPT_CHARS = 1500
 HISTORY_MESSAGES = 6
-PARAGRAPH_ID = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]")
+PARAGRAPH_ID = re.compile(r"\[([A-Z]+(?:-REL)?-\d{2}-\d{3})\]")  # 관계 카드(WN-REL-03-001)도 근거 번호로 인정
 PARAGRAPH_LINE = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]\s*(.*)", re.DOTALL)
 STATUSES = {"answered", "insufficient_evidence", "out_of_scope"}
 # 스트리밍 중인 JSON 에서 reply 값의 시작과, 끝까지 온 이스케이프만 포함한 본문
@@ -177,11 +177,15 @@ def chat_stream(
             if len(reply) > len(sent):
                 yield {"type": "delta", "text": reply[len(sent):]}
                 sent = reply
+        response = _save(db, session, request.question, _parse_answer(raw), evidence, trace)
     except (InvalidChatRequest, UpstreamFailure, ExternalServiceError) as exc:
         db.rollback()
         yield {"type": "error", "detail": str(exc)}
         return
-    response = _save(db, session, request.question, _parse_answer(raw), evidence, trace)
+    except Exception:  # noqa: BLE001 - 스트림 도중 예외는 연결을 끊지 말고 오류 이벤트로 알린다
+        db.rollback()
+        yield {"type": "error", "detail": "답변을 저장하지 못했습니다. 다시 물어봐 주세요."}
+        return
     yield {"type": "done", **response.model_dump(by_alias=True)}
 
 
