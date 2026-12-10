@@ -145,8 +145,11 @@ async function search(body: SearchBody) {
 		try {
 			for await (const event of agent.searchDocumentsStream(query, { scope, signal: limit })) {
 				if (event.type === "progress") {
+					// 진행 문장이 한 단어씩 늘어나며 오므로, 이어지는 문장은 마지막 줄을 갈아 끼운다.
+					const last = trace[trace.length - 1];
+					if (last?.step === "agent" && event.text.startsWith(String(last.detail))) trace.pop();
+					else if (last?.step === "agent") console.log(`[AutoRAG Agent] ${last.detail}`);
 					trace.push({ step: "agent", detail: event.text, ms: elapsed() });
-					console.log(`[agent ${elapsed()}ms] ${event.text}`);
 				}
 				if (event.type === "complete") final = event.response;
 			}
