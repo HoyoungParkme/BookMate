@@ -72,6 +72,13 @@ export interface ChatResponse {
   status: ChatStatus;
 }
 
+/** /api/chat/stream 이 보내는 이벤트: trace → delta 반복 → done (실패하면 error) */
+export type ChatStreamEvent =
+  | { type: "trace"; trace: TraceStep[]; evidence: Evidence[] }
+  | { type: "delta"; text: string }
+  | ({ type: "done" } & ChatResponse)
+  | { type: "error"; detail: string };
+
 export interface IndexStatus {
   ready: boolean;
   indexError: string;
@@ -89,5 +96,5 @@ export interface RefreshResult {
 export type ThreadItem =
   | { kind: "notice"; id: number; text: string }
   | { kind: "user"; id: number; text: string }
-  | { kind: "reply"; id: number; data: ChatResponse }
+  | { kind: "reply"; id: number; data: ChatResponse; streaming?: boolean }
   | { kind: "error"; id: number; text: string };

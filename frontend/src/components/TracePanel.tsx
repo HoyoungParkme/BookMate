@@ -24,7 +24,7 @@ export default function TracePanel({ trace, pending, elapsed, ragEnabled, onTogg
           깊이 찾기
         </label>
       </div>
-      {pending ? (
+      {pending && trace.length === 0 ? (
         <p className="trace-pending" role="status">
           <span className="spinner" aria-hidden="true" />
           {ragEnabled ? (deep ? "AutoRAG Agent가 여러 장면을 찾아 확인하는 중…" : "AutoRAG가 원문을 찾는 중…") : "답변을 만드는 중…"} <b>{elapsed}초</b>

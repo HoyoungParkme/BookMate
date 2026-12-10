@@ -1,5 +1,8 @@
 """대화 HTTP 엔드포인트(/api 아래). main 이 include 한다."""
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -86,6 +89,31 @@ def chat(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except service.UpstreamFailure as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/chat/stream")
+def chat_stream(
+    request: ChatRequest,
+    db: Session = Depends(get_db),
+    books: list[dict] = Depends(get_books),
+    search: SearchPort = Depends(get_search),
+    llm: LlmPort = Depends(get_llm),
+):
+    """답변을 SSE 로 흘려보낸다. 이벤트 순서: trace → delta 반복 → done (실패하면 error)."""
+
+    def events():
+        # 의존성 정리 시점과 무관하게, 스트림이 끝날 때 세션을 닫는다.
+        try:
+            for event in service.chat_stream(db, request, books, search, llm):
+                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        finally:
+            db.close()
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/sessions/{session_id}/messages", response_model=MessagesResponse)

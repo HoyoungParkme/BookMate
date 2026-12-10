@@ -1,9 +1,17 @@
-import type { Book, ChapterText, ChatRequest, ChatResponse, IndexStatus, RefreshResult } from "./types";
+import type {
+  Book,
+  ChapterText,
+  ChatRequest,
+  ChatResponse,
+  ChatStreamEvent,
+  IndexStatus,
+  RefreshResult,
+} from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:8000";
 export const MOCK = import.meta.env.VITE_MOCK === "1";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function call(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, init);
@@ -17,7 +25,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       typeof detail === "string" ? detail : detail ? JSON.stringify(detail) : `요청 실패 (HTTP ${res.status})`,
     );
   }
-  return res.json() as Promise<T>;
+  return res;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await call(path, init)).json() as Promise<T>;
 }
 
 export function fetchBooks(): Promise<Book[]> {
@@ -36,13 +48,33 @@ export function refreshBooks(): Promise<RefreshResult> {
   return request<RefreshResult>("/api/books/refresh", { method: "POST" });
 }
 
-export function sendChat(body: ChatRequest): Promise<ChatResponse> {
-  if (MOCK) return mockChat(body);
-  return request<ChatResponse>("/api/chat", {
+/** 답변을 SSE 로 받아 이벤트마다 onEvent 를 부른다. error 이벤트나 중간에 끊긴 응답은 Error 로 던진다. */
+export async function sendChatStream(body: ChatRequest, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
+  if (MOCK) return mockChatStream(body, onEvent);
+  const res = await call("/api/chat/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finished = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? "";
+    for (const block of blocks) {
+      if (!block.startsWith("data:")) continue;
+      const event = JSON.parse(block.slice(5)) as ChatStreamEvent;
+      if (event.type === "error") throw new Error(event.detail);
+      if (event.type === "done") finished = true;
+      onEvent(event);
+    }
+  }
+  if (!finished) throw new Error("응답이 중간에 끊겼습니다");
 }
 
 /** 장 원문. chapters 는 독자가 고른 장이며, 그 밖의 장은 서버가 403 으로 막는다. */
@@ -116,11 +148,11 @@ function mockChapter(bookId: string, chapterId: number, chapters: number[]): Pro
 }
 
 /** 질문에 "결말"이 들어가면 out_of_scope, "오류"가 들어가면 에러를 흉내 낸다. */
-function mockChat(body: ChatRequest): Promise<ChatResponse> {
+function mockReply(body: ChatRequest): ChatResponse {
   const first = body.chapters[0];
   const title = mockBooks.find((b) => b.id === body.bookId)?.chapters.find((c) => c.id === first)?.title ?? "";
   const outOfScope = body.question.includes("결말");
-  const reply: ChatResponse = {
+  return {
     sessionId: body.sessionId ?? crypto.randomUUID(),
     reply: outOfScope
       ? "그 일은 아직 제게 일어나지 않았습니다. 저는 그 밤까지만 알고 있어요."
@@ -151,10 +183,19 @@ function mockChat(body: ChatRequest): Promise<ChatResponse> {
     ],
     status: outOfScope ? "out_of_scope" : "answered",
   };
-  return new Promise((resolve, reject) =>
-    setTimeout(
-      () => (body.question.includes("오류") ? reject(new Error("AutoRAG 호출 실패 (mock 502)")) : resolve(reply)),
-      2500,
-    ),
-  );
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** 검색 로그 → 답 조각 → 완료 순서를 타이머로 흉내 낸다. */
+async function mockChatStream(body: ChatRequest, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
+  const reply = mockReply(body);
+  await wait(800);
+  if (body.question.includes("오류")) throw new Error("AutoRAG 호출 실패 (mock 502)");
+  onEvent({ type: "trace", trace: reply.trace, evidence: reply.evidence });
+  for (let i = 0; i < reply.reply.length; i += 3) {
+    await wait(40);
+    onEvent({ type: "delta", text: reply.reply.slice(i, i + 3) });
+  }
+  onEvent({ type: "done", ...reply });
 }
