@@ -60,6 +60,7 @@ export interface ChatRequest {
   question: string;
   sessionId?: string;
   ragEnabled: boolean;
+  deep?: boolean;
 }
 
 export interface ChatResponse {

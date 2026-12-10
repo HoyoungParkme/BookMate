@@ -9,8 +9,8 @@ class AutoRagSearch:
         self._url = base_url.rstrip("/") + "/search"
         self._timeout = timeout  # 에이전트 검색은 120초까지 걸릴 수 있다
 
-    def search(self, query: str, book_id: str, chapters: list[int]) -> dict:
-        payload = {"query": query, "bookId": book_id, "chapters": chapters}
+    def search(self, queries: list[str], book_id: str, chapters: list[int], deep: bool) -> dict:
+        payload = {"queries": queries, "bookId": book_id, "chapters": chapters, "mode": "deep" if deep else "fast"}
         try:
             response = httpx.post(self._url, json=payload, timeout=self._timeout)
             response.raise_for_status()

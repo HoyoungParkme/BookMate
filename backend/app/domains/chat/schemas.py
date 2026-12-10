@@ -16,6 +16,7 @@ class ChatRequest(CamelModel):
     question: str
     session_id: str | None = None
     rag_enabled: bool = True
+    deep: bool = False  # True 면 AutoRAG Agent 가 반복 검색·원문 확인을 한다
 
 
 class Evidence(CamelModel):

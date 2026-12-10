@@ -20,7 +20,7 @@ from app.domains.chat.schemas import (
 )
 
 MAX_EVIDENCE = 6
-MAX_EXCERPT_CHARS = 700
+MAX_EXCERPT_CHARS = 1500
 HISTORY_MESSAGES = 6
 PARAGRAPH_ID = re.compile(r"\[(WN-\d{2}-\d{3})\]")
 PARAGRAPH_LINE = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]\s*(.*)", re.DOTALL)
@@ -129,8 +129,9 @@ def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPor
             query = llm.complete(
                 [{"role": "system", "content": QUERY_PROMPT}, {"role": "user", "content": request.question}]
             ).strip() or request.question
-            found = search.search(query, book["id"], chapters)
-            trace = [{"step": "query", "detail": query}, *found.get("trace", [])]
+            # 한국어 질문과 영어 검색어를 함께 보낸다. 원문이 영어라서 두 결과를 합친다.
+            found = search.search([request.question, query], book["id"], chapters, request.deep)
+            trace = [{"step": "query", "detail": f"영어 검색어: {query}"}, *found.get("trace", [])]
             evidence = _build_evidence(found.get("results", []), chapters, titles)
         else:
             trace = [{"step": "rag", "detail": "off"}]
@@ -227,20 +228,19 @@ def _build_evidence(results: list[dict], chapters: list[int], titles: dict[int, 
         chapter = result.get("chapter")
         if chapter not in chapters:
             continue
-        for excerpt in result.get("excerpts") or []:
-            if len(evidence) == MAX_EVIDENCE:
-                return evidence
-            excerpt = excerpt.strip()[:MAX_EXCERPT_CHARS]
-            if not excerpt:
-                continue
-            evidence.append(
-                Evidence(
-                    chapter=chapter,
-                    chapter_title=titles[chapter],
-                    excerpt=excerpt,
-                    paragraph_ids=PARAGRAPH_ID.findall(excerpt),
-                )
+        if len(evidence) == MAX_EVIDENCE:
+            break
+        excerpt = (result.get("excerpt") or "").strip()[:MAX_EXCERPT_CHARS]
+        if not excerpt:
+            continue
+        evidence.append(
+            Evidence(
+                chapter=chapter,
+                chapter_title=titles[chapter],
+                excerpt=excerpt,
+                paragraph_ids=PARAGRAPH_ID.findall(excerpt),
             )
+        )
     return evidence
 
 
