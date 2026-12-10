@@ -7,11 +7,11 @@ class ExternalServiceError(Exception):
 
 
 class SearchPort(Protocol):
-    def search(self, query: str, book_id: str, chapters: list[int]) -> dict:
-        """선택한 장 범위 안에서 검색한다.
+    def search(self, queries: list[str], book_id: str, chapters: list[int], deep: bool) -> dict:
+        """선택한 장 범위 안에서 검색한다. deep 이면 AutoRAG Agent 가 반복 탐색한다.
 
         Returns:
-            {"results": [{chapter, title, summary, excerpts, confidence}], "trace": [{step, detail, ...}]}
+            {"mode": fast|deep, "results": [{chapter, excerpt, score, foundBy}], "trace": [{step, detail, ...}]}
         """
         ...
 

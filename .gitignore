@@ -10,3 +10,5 @@ __pycache__/
 .minsync/
 pgdata/
 .DS_Store
+
+.claude/

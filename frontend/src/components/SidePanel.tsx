@@ -14,6 +14,8 @@ interface Props {
   elapsed: number;
   ragEnabled: boolean;
   onToggleRag: (on: boolean) => void;
+  deep: boolean;
+  onToggleDeep: (on: boolean) => void;
   open: boolean;
   onClose: () => void;
   onOpenSource: (target: SourceTarget) => void;
@@ -152,7 +154,7 @@ function EvidenceView({
   );
 }
 
-function TraceView({ reply, pending, elapsed, ragEnabled, onToggleRag }: Props) {
+function TraceView({ reply, pending, elapsed, ragEnabled, onToggleRag, deep, onToggleDeep }: Props) {
   const trace: TraceStep[] = reply?.trace ?? [];
   return (
     <>
@@ -164,11 +166,19 @@ function TraceView({ reply, pending, elapsed, ragEnabled, onToggleRag }: Props) 
           <small>끄면 원문 근거 없이 모델만으로 답해요</small>
         </span>
       </label>
+      <label className={`switch${ragEnabled ? "" : " is-disabled"}`}>
+        <input type="checkbox" checked={deep} disabled={!ragEnabled} onChange={(e) => onToggleDeep(e.target.checked)} />
+        <span className="switch-track" aria-hidden="true" />
+        <span>
+          <strong>깊이 찾기</strong>
+          <small>AutoRAG Agent가 여러 번 검색하고 원문을 직접 확인해요. 더 오래 걸려요</small>
+        </span>
+      </label>
 
       {pending ? (
         <p className="trace-pending" role="status">
           <span className="spinner" aria-hidden="true" />
-          {ragEnabled ? "AutoRAG Agent가 읽은 범위에서 원문을 찾는 중" : "답변을 만드는 중"}
+          {ragEnabled ? (deep ? "AutoRAG Agent가 여러 장면을 찾아 확인하는 중" : "AutoRAG가 읽은 범위에서 원문을 찾는 중") : "답변을 만드는 중"}
           <b>{elapsed}초</b>
         </p>
       ) : trace.length === 0 ? (

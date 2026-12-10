@@ -22,15 +22,17 @@ from app.domains.chat.schemas import (
 )
 
 MAX_EVIDENCE = 6
-MAX_EXCERPT_CHARS = 700
+MAX_EXCERPT_CHARS = 1500
 HISTORY_MESSAGES = 6
 PARAGRAPH_ID = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]")
 PARAGRAPH_LINE = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]\s*(.*)", re.DOTALL)
 STATUSES = {"answered", "insufficient_evidence", "out_of_scope"}
 
 QUERY_PROMPT = (
-    "You turn a Korean reader's question about Dostoevsky's 'White Nights' into a short English "
-    "search query for the English translation. Output only the query, no quotes, at most 15 words."
+    "Rewrite the Korean reader's question to a novel's first-person narrator as a short English search "
+    "query for finding the relevant passages in the English text of the novel. Use concrete words likely "
+    "to appear in the text (feelings, people, places, actions). Do not include the book title or author. "
+    "Output only the query, no quotes, at most 12 words."
 )
 
 # 인물 id → 말투·성격. 없는 id 는 DEFAULT_PERSONA 를 쓴다.
@@ -164,8 +166,9 @@ def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPor
             query = llm.complete(
                 [{"role": "system", "content": QUERY_PROMPT}, {"role": "user", "content": request.question}]
             ).strip() or request.question
-            found = search.search(query, book["id"], chapters)
-            trace = [{"step": "query", "detail": query}, *found.get("trace", [])]
+            # 한국어 질문과 영어 검색어를 함께 보낸다. 원문이 영어라서 두 결과를 합친다.
+            found = search.search([request.question, query], book["id"], chapters, request.deep)
+            trace = [{"step": "query", "detail": f"영어 검색어: {query}"}, *found.get("trace", [])]
             evidence = _build_evidence(found.get("results", []), chapters, titles)
         else:
             trace = [{"step": "rag", "detail": "off"}]
@@ -263,20 +266,19 @@ def _build_evidence(results: list[dict], chapters: list[int], titles: dict[int, 
         chapter = result.get("chapter")
         if chapter not in chapters:
             continue
-        for excerpt in result.get("excerpts") or []:
-            if len(evidence) == MAX_EVIDENCE:
-                return evidence
-            excerpt = excerpt.strip()[:MAX_EXCERPT_CHARS]
-            if not excerpt:
-                continue
-            evidence.append(
-                Evidence(
-                    chapter=chapter,
-                    chapter_title=titles[chapter],
-                    excerpt=excerpt,
-                    paragraph_ids=PARAGRAPH_ID.findall(excerpt),
-                )
+        if len(evidence) == MAX_EVIDENCE:
+            break
+        excerpt = (result.get("excerpt") or "").strip()[:MAX_EXCERPT_CHARS]
+        if not excerpt:
+            continue
+        evidence.append(
+            Evidence(
+                chapter=chapter,
+                chapter_title=titles[chapter],
+                excerpt=excerpt,
+                paragraph_ids=PARAGRAPH_ID.findall(excerpt),
             )
+        )
     return evidence
 
 

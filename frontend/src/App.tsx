@@ -25,6 +25,7 @@ export default function App() {
   const [pending, setPending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [ragEnabled, setRagEnabled] = useState(true);
+  const [deep, setDeep] = useState(false);
   const [question, setQuestion] = useState("");
   const [activeReplyId, setActiveReplyId] = useState<number | null>(null);
   const [focusedEvidence, setFocusedEvidence] = useState<number | null>(null);
@@ -150,6 +151,7 @@ export default function App() {
         question: q,
         sessionId: sessionId.current,
         ragEnabled,
+        deep: ragEnabled && deep,
       });
       if (myEpoch !== epoch.current) return;
       sessionId.current = res.sessionId;
@@ -349,6 +351,8 @@ export default function App() {
         elapsed={elapsed}
         ragEnabled={ragEnabled}
         onToggleRag={setRagEnabled}
+        deep={deep}
+        onToggleDeep={setDeep}
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
         onOpenSource={setSource}
