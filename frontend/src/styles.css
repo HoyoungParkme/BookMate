@@ -977,6 +977,10 @@ body {
 
 /* 첫 화면의 추천 질문: 책 아래 한 줄 칩. 카드보다 낮아서 잘리지 않는다 */
 .app.no-panel .thread { padding-top: 14px; padding-bottom: 10px; }
-.app.no-panel .suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.app.no-panel .suggestions { display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; overflow: hidden; }
+/* 한 줄만: 칩은 3개까지, 줄바꿈 없이 */
+.app.no-panel .suggestion { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.app.no-panel .suggestion:nth-child(n + 4) { display: none; }
+.app.no-panel .suggestion-q { overflow: hidden; text-overflow: ellipsis; }
 .app.no-panel .suggestion { flex-direction: row; padding: 8px 16px; border-radius: 999px; }
 .app.no-panel .suggestion-q { font-size: 14px; line-height: 1.4; }
