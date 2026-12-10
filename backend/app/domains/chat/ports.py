@@ -1,0 +1,22 @@
+"""외부 시스템(AutoRAG 검색, LLM) 포트. service 가 의존하고 adapters 가 구현한다."""
+from typing import Protocol
+
+
+class ExternalServiceError(Exception):
+    """검색 서비스나 LLM 호출이 실패했을 때 어댑터가 던진다."""
+
+
+class SearchPort(Protocol):
+    def search(self, query: str, book_id: str, chapters: list[int]) -> dict:
+        """선택한 장 범위 안에서 검색한다.
+
+        Returns:
+            {"results": [{chapter, title, summary, excerpts, confidence}], "trace": [{step, detail, ...}]}
+        """
+        ...
+
+
+class LlmPort(Protocol):
+    def complete(self, messages: list[dict], json_mode: bool = False, temperature: float = 0.0) -> str:
+        """채팅 메시지를 보내고 응답 본문 텍스트를 돌려준다."""
+        ...
