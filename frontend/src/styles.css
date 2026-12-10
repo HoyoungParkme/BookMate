@@ -534,25 +534,34 @@ body {
 .relations-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .relations-meta { font-size: 13.5px; color: var(--text-muted); }
 
-.graph-card { margin: 0; padding: 12px 16px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.graph { display: block; width: 100%; height: auto; max-height: 460px; }
+.graph-card { margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+/* 관계도는 실제 픽셀로 그린다(축소 없음). 높이는 RelationView 가 정한다: 넓으면 500px, 좁으면 680px */
+.graph-box { position: relative; width: 100%; }
+.graph { position: absolute; inset: 0; display: block; }
 .edge { cursor: pointer; }
-.edge-hit { stroke: transparent; stroke-width: 18; }
-.edge-line { stroke: #dccbb3; stroke-linecap: round; transition: stroke 0.15s, opacity 0.15s; }
-.edge:hover .edge-line { stroke: var(--accent); }
-.edge-badge { fill: var(--surface); stroke: var(--line-strong); }
-.edge-count { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--text-sub); font-family: var(--font-body); }
-.edge.is-dim, .node.is-dim { opacity: 0.22; }
-.node { cursor: pointer; transition: opacity 0.15s; outline: none; }
-.node-ring { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
-.node.is-selected .node-ring, .node:focus-visible .node-ring { stroke: var(--accent); stroke-width: 2.5; }
-.node-initial { fill: #fff; font-size: 17px; font-weight: 700; text-anchor: middle; font-family: var(--font-body); }
-.node-name { fill: var(--text); font-size: 13.5px; font-weight: 700; text-anchor: middle; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
-.node-sub { fill: var(--text-muted); font-size: 11px; text-anchor: middle; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
-.graph-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 6px; font-size: 12.5px; color: var(--text-muted); }
-.graph-legend i { display: inline-block; vertical-align: middle; width: 18px; border-radius: 2px; background: #dccbb3; margin: 0 4px 0 6px; }
-.legend-thin { height: 2px; }
-.legend-thick { height: 7px; }
+.edge-hit { stroke: transparent; stroke-width: 20; }
+.edge-line { stroke: #bfa98a; stroke-linecap: round; transition: stroke 0.15s, opacity 0.15s; }
+.edge.is-lit .edge-line, .edge:hover .edge-line { stroke: var(--accent); }
+.edge-badge { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+.edge.is-lit .edge-badge { stroke: var(--accent); }
+.edge-count { font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--text-sub); font-family: var(--font-body); }
+.edge.is-lit .edge-count { fill: var(--accent); }
+/* 흐리게: 선은 많이, 인물은 이름이 읽힐 만큼만 */
+.edge.is-dim { opacity: 0.18; }
+.node.is-dim, .node-label.is-dim { opacity: 0.55; }
+.node, .node-label { cursor: pointer; transition: opacity 0.15s; outline: none; }
+.node-ring { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.node.is-selected .node-ring, .node:focus-visible .node-ring { stroke: var(--accent); stroke-width: 3; }
+.node-initial { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; font-family: var(--font-body); }
+.node-name { fill: var(--text); font-size: 15px; font-weight: 700; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.node-sub { fill: var(--text-sub); font-size: 12.5px; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--text-sub); }
+.graph-legend i { display: inline-block; vertical-align: middle; border-radius: 2px; background: #bfa98a; margin-right: 6px; }
+.legend-thin { width: 22px; height: 2px; }
+.legend-thick { width: 22px; height: 8px; }
+.graph-legend .legend-dot { border-radius: 50%; background: var(--accent); }
+.legend-dot-s { width: 10px; height: 10px; }
+.legend-dot-l { width: 18px; height: 18px; }
 
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .person {
@@ -683,9 +692,7 @@ body {
   .main-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); }
   .main-bar .scope-chip { display: none; }
   .graph-scroll { overflow: visible; padding-top: 20px; }
-  .graph-card { padding: 8px 6px 12px; }
-  .graph { max-height: none; }
-  .graph-legend { padding: 0 8px; }
+  .graph-legend { padding: 10px 12px; }
   .people { grid-template-columns: minmax(0, 1fr); }
   .thread { overflow: visible; padding-top: 22px; }
   .intro-title { font-size: 22px; }
@@ -853,7 +860,7 @@ body {
 .pick-toggle { float: right; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--text-sub); }
 .pick-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .person.is-picked { border-color: var(--accent); }
-.node.is-picked .node-ring { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 3; }
+.node.is-picked .node-ring { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 3; }
 .partner-avatar + .partner-avatar { margin-left: -14px; box-shadow: 0 0 0 2px var(--surface); }
 .reply-avatar { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; }
 .reply.is-follow { margin-top: -6px; }
