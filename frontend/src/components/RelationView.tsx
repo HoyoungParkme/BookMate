@@ -10,6 +10,12 @@ interface Props {
   graph: GraphView;
   selection: GraphSelection;
   onSelect: (s: GraphSelection) => void;
+  /** 대화 상대로 고른 인물(관계도 id) */
+  picked: string[];
+  /** 대화할 수 있는 인물인지(book.json 에 페르소나가 있는지) */
+  canPick: (personId: string) => boolean;
+  onTogglePick: (personId: string) => void;
+  onTalk: () => void;
 }
 
 /** 좁은 화면에서는 세로로 긴 캔버스를 써서 글자가 작아지지 않게 한다. */
@@ -25,7 +31,8 @@ function useNarrow(query = "(max-width: 860px)"): boolean {
 }
 
 /** 가운데: 고른 장까지의 인물 관계도와 인물 카드 */
-export default function RelationView({ bookTitle, readToTitle, chapterTitle, graph, selection, onSelect }: Props) {
+export default function RelationView(props: Props) {
+  const { bookTitle, readToTitle, chapterTitle, graph, selection, onSelect, picked, canPick, onTogglePick, onTalk } = props;
   const narrow = useNarrow();
   const W = narrow ? 400 : 760;
   const H = narrow ? 520 : 420;
@@ -48,6 +55,12 @@ export default function RelationView({ bookTitle, readToTitle, chapterTitle, gra
         </h2>
         <p className="relations-meta">
           {graph.people.length}명 · 관계 {graph.relations.length}개 · 고른 장까지 나온 인물과 관계만 보여요
+        </p>
+        <p className="talk-bar">
+          <span>인물 카드에서 대화 상대를 골라 보세요 (최대 4명, 여럿이면 단체 대화)</span>
+          <button type="button" className="btn-primary" disabled={picked.length === 0} onClick={onTalk}>
+            대화하기 ({picked.length}명)
+          </button>
         </p>
       </div>
 
@@ -84,7 +97,7 @@ export default function RelationView({ bookTitle, readToTitle, chapterTitle, gra
             return (
               <g
                 key={p.id}
-                className={`node${isActivePerson(p.id) ? "" : " is-dim"}${selected ? " is-selected" : ""}`}
+                className={`node${isActivePerson(p.id) ? "" : " is-dim"}${selected ? " is-selected" : ""}${picked.includes(p.id) ? " is-picked" : ""}`}
                 transform={`translate(${at.x} ${at.y})`}
                 onClick={() => onSelect({ kind: "person", id: p.id })}
                 tabIndex={0}
@@ -127,6 +140,7 @@ export default function RelationView({ bookTitle, readToTitle, chapterTitle, gra
             selected={selection?.kind === "person" && selection.id === p.id}
             dim={!isActivePerson(p.id)}
             onSelect={onSelect}
+            pick={canPick(p.id) ? { on: picked.includes(p.id), toggle: () => onTogglePick(p.id) } : null}
           />
         ))}
       </div>
@@ -141,6 +155,7 @@ function PersonCard({
   selected,
   dim,
   onSelect,
+  pick,
 }: {
   person: Person;
   graph: GraphView;
@@ -148,9 +163,15 @@ function PersonCard({
   selected: boolean;
   dim: boolean;
   onSelect: (s: GraphSelection) => void;
+  pick: { on: boolean; toggle: () => void } | null;
 }) {
   return (
-    <article className={`person${selected ? " is-selected" : ""}${dim ? " is-dim" : ""}`}>
+    <article className={`person${selected ? " is-selected" : ""}${dim ? " is-dim" : ""}${pick?.on ? " is-picked" : ""}`}>
+      {pick && (
+        <button type="button" className="pick-toggle" aria-pressed={pick.on} onClick={pick.toggle}>
+          {pick.on ? "✓ 대화 상대" : "+ 대화 상대"}
+        </button>
+      )}
       <button type="button" className="person-head" onClick={() => onSelect({ kind: "person", id: person.id })}>
         <span className="avatar" style={{ background: person.color }} aria-hidden="true">
           {person.name.slice(0, 1)}

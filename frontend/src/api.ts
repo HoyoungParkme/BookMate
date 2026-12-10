@@ -1,4 +1,13 @@
-import type { Book, ChapterText, ChatRequest, ChatResponse, IndexStatus, RefreshResult, ChatStreamEvent } from "./types";
+import type {
+  Book,
+  ChapterText,
+  ChatRequest,
+  ChatResponse,
+  IndexStatus,
+  RefreshResult,
+  ChatStreamEvent,
+  SpeakerReply,
+} from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:8000";
 /** VITE_MOCK=1 이거나 `npm run dev:mock` 이면 백엔드 없이 내장 응답으로 화면을 띄운다(개발용). */
@@ -55,14 +64,18 @@ export function sendChat(body: ChatRequest): Promise<ChatResponse> {
 /** 답변을 SSE 로 받아 이벤트마다 onEvent 를 부른다. error 이벤트나 중간에 끊긴 응답은 Error 로 던진다. */
 export async function sendChatStream(body: ChatRequest, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
   if (MOCK) {
-    // 내장 응답 모드: 완성된 답을 조각내어 흘려보낸다.
+    // 내장 응답 모드: 완성된 답을 조각내어 흘려보낸다. 여러 명이면 인물마다 차례로 답한다.
     const res = await mockChat(body);
     onEvent({ type: "trace", trace: res.trace, evidence: res.evidence });
-    for (let i = 0; i < res.reply.length; i += 4) {
-      await new Promise((r) => setTimeout(r, 25));
-      onEvent({ type: "delta", text: res.reply.slice(i, i + 4) });
+    const replies = mockReplies(body, res);
+    for (const r of replies) {
+      if (replies.length > 1) onEvent({ type: "speaker", characterId: r.characterId, name: r.name });
+      for (let i = 0; i < r.reply.length; i += 4) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        onEvent({ type: "delta", text: r.reply.slice(i, i + 4) });
+      }
     }
-    onEvent({ type: "done", ...res });
+    onEvent({ type: "done", ...res, replies });
     return;
   }
   let res: Response;
@@ -111,7 +124,14 @@ const mockBooks: Book[] = [
       { id: 4, title: "넷째 밤", titleEn: "Fourth Night", paragraphs: 92 },
       { id: 5, title: "아침", titleEn: "Morning", paragraphs: 23 },
     ],
-    characters: [{ id: "dreamer", name: "몽상가" }],
+    characters: [
+      { id: "dreamer", name: "몽상가", graphId: "narrator", firstChapter: 1 },
+      { id: "nastenka", name: "나스텐카", firstChapter: 1 },
+      { id: "grandmother", name: "할머니", firstChapter: 2 },
+      { id: "fekla", name: "페클라(하녀)", firstChapter: 2 },
+      { id: "new-lodger", name: "하숙인 청년", firstChapter: 2 },
+      { id: "matrona", name: "마트로나", firstChapter: 4 },
+    ],
   },
   {
     id: "notes-from-underground",
@@ -179,6 +199,22 @@ function mockChapter(bookId: string, chapterId: number, chapters: number[]): Pro
       return { id, text: MOCK_TEXT[id] ?? "It was a wonderful night, such a night as is only possible when we are young, dear reader." };
     }),
   });
+}
+
+/** 단체 대화 흉내: 첫 인물은 원래 답, 다음 인물들은 앞사람의 말에 짧게 반응한다. */
+function mockReplies(body: ChatRequest, res: ChatResponse): SpeakerReply[] {
+  const characters = mockBooks.find((b) => b.id === body.bookId)?.characters ?? [];
+  const name = (id: string) => characters.find((c) => c.id === id)?.name ?? id;
+  return body.characterIds.map((id, i) => ({
+    characterId: id,
+    name: name(id),
+    reply:
+      i === 0
+        ? res.reply
+        : `${name(body.characterIds[i - 1])}의 말을 들으니 저도 한마디 보태고 싶네요. 제가 기억하는 것도 고른 장까지뿐이지만, 그 마음은 알 것 같아요.`,
+    interpretation: i === 0 ? res.interpretation : "",
+    status: res.status,
+  }));
 }
 
 /** 질문에 "결국"·"결말"이 들어가면 out_of_scope, "오류"가 들어가면 502 를 흉내 낸다. */

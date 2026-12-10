@@ -8,6 +8,11 @@ export interface Chapter {
 export interface Character {
   id: string;
   name: string;
+  /** 관계도(graph json) 속 id. 없으면 id 와 같다 */
+  graphId?: string;
+  /** 처음 등장하는 장. 고른 장보다 뒤면 대화할 수 없다 */
+  firstChapter?: number;
+  persona?: string;
 }
 
 export interface Book {
@@ -70,7 +75,8 @@ export type ChatStatus = "answered" | "insufficient_evidence" | "out_of_scope";
 
 export interface ChatRequest {
   bookId: string;
-  characterId: string;
+  /** 대화 상대(1~4명). 여럿이면 단체 대화 */
+  characterIds: string[];
   chapters: number[];
   question: string;
   sessionId?: string;
@@ -87,16 +93,34 @@ export interface ChatResponse {
   status: ChatStatus;
 }
 
-/** /api/chat/stream 이 보내는 이벤트: trace → delta 반복 → done (실패하면 error) */
+/** 단체 대화에서 인물 한 명의 답 */
+export interface SpeakerReply {
+  characterId: string;
+  name: string;
+  reply: string;
+  interpretation: string;
+  status: ChatStatus;
+}
+
+/** /api/chat/stream 이 보내는 이벤트: trace → (단체면 인물마다 speaker) delta 반복 → done (실패하면 error) */
 export type ChatStreamEvent =
   | { type: "trace"; trace: TraceStep[]; evidence: Evidence[] }
+  | { type: "speaker"; characterId: string; name: string }
   | { type: "delta"; text: string }
-  | ({ type: "done" } & ChatResponse)
+  | ({ type: "done"; replies?: SpeakerReply[] } & ChatResponse)
   | { type: "error"; detail: string };
 
-/** 대화창에 쌓이는 항목 */
+/** 대화창에 쌓이는 항목. speaker 는 답한 인물 id, followUp 이면 같은 차례의 두 번째 이후 말풍선 */
 export type ThreadItem =
   | { kind: "notice"; id: number; text: string }
   | { kind: "user"; id: number; text: string }
-  | { kind: "reply"; id: number; question: string; data: ChatResponse; streaming?: boolean }
+  | {
+      kind: "reply";
+      id: number;
+      question: string;
+      data: ChatResponse;
+      streaming?: boolean;
+      speaker?: string;
+      followUp?: boolean;
+    }
   | { kind: "error"; id: number; question: string; text: string };
