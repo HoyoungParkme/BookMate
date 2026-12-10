@@ -33,7 +33,7 @@ def get_index() -> IndexPort:
 
 
 def get_llm() -> LlmPort:
-    return OpenAiLlm(settings.openai_api_key, settings.openai_base_url, settings.chat_model)
+    return OpenAiLlm(settings.openai_api_key, settings.openai_base_url, settings.chat_model, settings.llm_extra_body)
 
 
 @router.get("/health")

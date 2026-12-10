@@ -164,7 +164,7 @@ async function search(body: SearchBody) {
 				return;
 			}
 			kept++;
-			const key = `${hit.source}#${hit.content.slice(0, 80)}`;
+			const key = `${hit.source}#${hit.content.length}#${hit.content.slice(-80)}`;
 			const entry = merged.get(key) ?? { chapter: chapterOf(hit.source), excerpt: hit.content, score: 0, foundBy: [] };
 			entry.score += 1 / (60 + rank + 1);
 			if (!entry.foundBy.includes(query)) entry.foundBy.push(query);

@@ -29,8 +29,10 @@ PARAGRAPH_LINE = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]\s*(.*)", re.DOTALL)
 STATUSES = {"answered", "insufficient_evidence", "out_of_scope"}
 
 QUERY_PROMPT = (
-    "You turn a Korean reader's question about Dostoevsky's 'White Nights' into a short English "
-    "search query for the English translation. Output only the query, no quotes, at most 15 words."
+    "Rewrite the Korean reader's question to a novel's first-person narrator as a short English search "
+    "query for finding the relevant passages in the English text of the novel. Use concrete words likely "
+    "to appear in the text (feelings, people, places, actions). Do not include the book title or author. "
+    "Output only the query, no quotes, at most 12 words."
 )
 
 # 인물 id → 말투·성격. 없는 id 는 DEFAULT_PERSONA 를 쓴다.
