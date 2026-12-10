@@ -407,6 +407,19 @@ def _resolve_session(db: Session, request: ChatRequest, character_key: str, chap
     return crud.create_session(db, request.book_id, character_key, chapters)
 
 
+# 관계 카드 끝의 "Evidence: WN-02-001, WN-02-007" — 카드가 근거면 이 원문 문단으로 이어 준다.
+EVIDENCE_REF = re.compile(r"(?<![A-Z-])([A-Z]+-\d{2}-\d{3})")
+
+
+def _paragraph_ids(excerpt: str) -> list[str]:
+    """발췌의 문단 번호. 관계 카드(…-REL-…)는 원문 보기에서 열 수 없으니 카드가 가리키는 원문 문단 번호로 바꾼다."""
+    ids = PARAGRAPH_ID.findall(excerpt)
+    if not any("-REL-" in item for item in ids):
+        return ids
+    refs = [item for item in EVIDENCE_REF.findall(excerpt) if "-REL-" not in item]
+    return list(dict.fromkeys([item for item in ids if "-REL-" not in item] + refs))
+
+
 def _build_evidence(results: list[dict], chapters: list[int], titles: dict[int, str]) -> list[Evidence]:
     """검색 결과를 발췌 단위 근거로 편다. 선택하지 않은 장의 발췌는 버린다(스포일러 이중 방어).
 
@@ -433,7 +446,7 @@ def _build_evidence(results: list[dict], chapters: list[int], titles: dict[int, 
                 chapter=chapter,
                 chapter_title=titles[chapter],
                 excerpt=excerpt,
-                paragraph_ids=PARAGRAPH_ID.findall(excerpt),
+                paragraph_ids=_paragraph_ids(excerpt),
             )
         )
     return evidence

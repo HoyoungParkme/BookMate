@@ -26,7 +26,8 @@ export default function App() {
   const [pending, setPending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [ragEnabled, setRagEnabled] = useState(true);
-  const [deep, setDeep] = useState(false);
+  // 처음부터 AutoRAG Agent(깊이 찾기)로 묻는다. 끄면 빠른 검색.
+  const [deep, setDeep] = useState(true);
   const [question, setQuestion] = useState("");
   const [activeReplyId, setActiveReplyId] = useState<number | null>(null);
   const [focusedEvidence, setFocusedEvidence] = useState<number | null>(null);
