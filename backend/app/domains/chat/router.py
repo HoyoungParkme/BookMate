@@ -99,7 +99,7 @@ def chat_stream(
     search: SearchPort = Depends(get_search),
     llm: LlmPort = Depends(get_llm),
 ):
-    """답변을 SSE 로 흘려보낸다. 이벤트 순서: trace → delta 반복 → done (실패하면 error)."""
+    """답변을 SSE 로 흘려보낸다. 이벤트 순서: trace → (단체면 인물마다 speaker) delta 반복 → done (실패하면 error)."""
 
     def events():
         # 의존성 정리 시점과 무관하게, 스트림이 끝날 때 세션을 닫는다.
