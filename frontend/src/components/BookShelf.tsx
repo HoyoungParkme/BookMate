@@ -42,7 +42,6 @@ export default function BookShelf({ books, bookId, onPick, readTo = null, onPick
   const book = books.find((b) => b.id === bookId) ?? null;
   if (!book) return null;
   const look = bookLook(book.id);
-  const others = books.filter((b) => b.id !== book.id);
   const picked = book.chapters.find((c) => c.id === readTo);
   return (
     <section className="openbook" aria-label="읽을 범위 고르기">
@@ -53,15 +52,6 @@ export default function BookShelf({ books, bookId, onPick, readTo = null, onPick
         <h2 className="openbook-title">{book.title}</h2>
         {look.titleEn && <p className="openbook-en">{look.titleEn}</p>}
         <p className="openbook-year">{look.year}</p>
-        {others.length > 0 && (
-          <p className="openbook-others">
-            {others.map((b) => (
-              <button key={b.id} type="button" onClick={() => onPick(b.id)}>
-                다른 책 · {b.title} →
-              </button>
-            ))}
-          </p>
-        )}
       </div>
       {/* 오른쪽 면: 목차. 읽은 곳까지 누르면 그 장까지가 검색 범위가 된다 */}
       <div className="openbook-page openbook-right">

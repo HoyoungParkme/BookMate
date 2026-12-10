@@ -284,8 +284,11 @@ export default function App() {
   const noSelection = selected.length === 0;
   const evidenceCount = activeData?.evidence.length ?? 0;
 
+  // 답변이 하나도 없으면 오른쪽 근거 패널은 비어 있으니 숨기고 가운데를 넓힌다.
+  const showPanel = activeView === "graph" || thread.some((item) => item.kind === "reply");
+
   return (
-    <div className="app">
+    <div className={`app${showPanel ? "" : " no-panel"}`}>
       <header className="topbar">
         <h1 className="brand">
           <svg className="brand-mark" viewBox="0 0 16 20" aria-hidden="true">
@@ -471,6 +474,7 @@ export default function App() {
           onClose={() => setPanelOpen(false)}
         />
       ) : (
+        showPanel && (
       <SidePanel
         tab={panelTab}
         onTab={setPanelTab}
@@ -487,6 +491,7 @@ export default function App() {
         onClose={() => setPanelOpen(false)}
         onOpenSource={setSource}
       />
+        )
       )}
       {book && source && (
         <SourceViewer bookId={book.id} selected={selected} target={source} onClose={() => setSource(null)} />
