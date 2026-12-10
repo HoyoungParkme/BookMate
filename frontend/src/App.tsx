@@ -395,8 +395,13 @@ export default function App() {
           )
         ) : (
           <>
-          {book && !thread.some((item) => item.kind !== "notice") && (
-            <BookShelf books={books} bookId={bookId} onPick={pickBook} />
+          {book && (
+            <BookShelf
+              books={books}
+              bookId={bookId}
+              onPick={pickBook}
+              compact={thread.some((item) => item.kind !== "notice")}
+            />
           )}
           <ChatThread
             items={thread}
@@ -405,6 +410,8 @@ export default function App() {
             pending={pending}
             elapsed={elapsed}
             ragEnabled={ragEnabled}
+            deep={ragEnabled && deep}
+            scopeLabel={readTo == null ? "" : `${chapters[0]?.title}~${readToTitle}`}
             activeReplyId={activeReplyId}
             focusedEvidence={focusedEvidence}
             intro={

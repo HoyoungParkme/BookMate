@@ -857,3 +857,79 @@ body {
 .partner-avatar + .partner-avatar { margin-left: -14px; box-shadow: 0 0 0 2px var(--surface); }
 .reply-avatar { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; }
 .reply.is-follow { margin-top: -6px; }
+/* 대화 중 접힌 선반: 책등 줄 */
+.shelf-strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 32px;
+  background: linear-gradient(#22262f, #171920);
+  border-bottom: 6px solid #3e2b1e;
+  overflow-x: auto;
+}
+.shelf-strip-label {
+  margin-right: 6px;
+  font-family: var(--font-en);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #a9a395;
+}
+.spine {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), transparent 30%), var(--cover);
+  color: #fdf8ee;
+  font-family: var(--font-book);
+  font-size: 13px;
+  cursor: pointer;
+  filter: brightness(0.6) saturate(0.7);
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.spine:hover,
+.spine:focus-visible {
+  filter: brightness(0.9);
+  outline: none;
+}
+.spine.is-current {
+  filter: none;
+  transform: translateY(-3px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* 기다리는 동안 검색 단계 */
+.pending-steps {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.pending-steps li::before {
+  content: "○";
+  display: inline-block;
+  width: 1.4em;
+}
+.pending-steps li.is-active {
+  color: var(--text);
+  font-weight: 600;
+}
+.pending-steps li.is-active::before {
+  content: "●";
+  color: var(--accent);
+  animation: caret-blink 1s steps(2) infinite;
+}
+.pending-steps li.is-done {
+  color: var(--text-sub);
+}
+.pending-steps li.is-done::before {
+  content: "✓";
+  color: var(--accent);
+}

@@ -16,6 +16,10 @@ interface Props {
   who: (characterId?: string) => { name: string; color: string };
   pending: boolean;
   elapsed: number;
+  /** 깊이 찾기(AutoRAG Agent)로 묻는 중인지 */
+  deep?: boolean;
+  /** 검색 범위 표시용 (예: 첫째 밤~둘째 밤) */
+  scopeLabel?: string;
   ragEnabled: boolean;
   activeReplyId: number | null;
   focusedEvidence: number | null;
@@ -107,6 +111,19 @@ export default function ChatThread(props: Props) {
             {ragEnabled ? `${josa(characterName, "이", "가")} 읽은 대목을 떠올리는 중` : `${josa(characterName, "이", "가")} 답을 고르는 중`}
             <span className="pending-time">{elapsed}초</span>
           </p>
+          {ragEnabled && (
+            // 검색 결과(trace)는 끝나야 한꺼번에 오므로, 기다리는 동안은 시간으로 단계를 보여 준다.
+            <ol className="pending-steps">
+              {pendingSteps(props.deep === true, props.scopeLabel ?? "").map((step) => (
+                <li
+                  key={step.label}
+                  className={elapsed >= step.until ? "is-done" : elapsed >= step.from ? "is-active" : ""}
+                >
+                  {step.label}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       )}
       <div ref={endRef} />
@@ -187,4 +204,22 @@ function Reply({ id, data, streaming, speaker, followUp, active, focused, onShow
       )}
     </article>
   );
+}
+
+/** 기다리는 동안 보여 줄 단계와 대략의 시작·끝 초. 실제 시간은 답과 함께 오는 검색 로그에 나온다. */
+function pendingSteps(deep: boolean, scope: string): { label: string; from: number; until: number }[] {
+  const where = scope ? `${scope}` : "고른 장";
+  return deep
+    ? [
+        { label: "질문을 영어 검색어로 바꾸기", from: 0, until: 2 },
+        { label: `AutoRAG Agent가 ${where} 안에서 계획 세우기`, from: 2, until: 15 },
+        { label: "여러 번 찾아보고 원문 읽기", from: 15, until: 55 },
+        { label: "찾은 근거로 답 준비", from: 55, until: 999 },
+      ]
+    : [
+        { label: "질문을 영어 검색어로 바꾸기", from: 0, until: 2 },
+        { label: `AutoRAG로 ${where} 원문만 검색`, from: 2, until: 4 },
+        { label: "한국어·영어 검색 결과 합치기", from: 4, until: 5 },
+        { label: "찾은 근거로 답 준비", from: 5, until: 999 },
+      ];
 }

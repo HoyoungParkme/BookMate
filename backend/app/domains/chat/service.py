@@ -64,6 +64,11 @@ SYSTEM_PROMPT = """당신은 도스토옙스키의 『{book_title}』 속 인물
 }}"""
 
 # 여러 인물을 고르면 SYSTEM_PROMPT 뒤에 붙는다.
+NAME_RULE = (
+    "아직 이름이 밝혀지지 않은 인물이 있습니다: {aliases}. 답과 해석 어디에서도 이 인물의 실제 이름을 쓰거나 "
+    "짐작하지 말고, 반드시 이 호칭으로만 부르세요."
+)
+
 GROUP_PROMPT = """
 
 [단체 대화]
@@ -302,6 +307,11 @@ def _speaker_messages(turn: Turn, character: dict, answers: list[dict]) -> list[
         persona=character.get("persona") or DEFAULT_PERSONA,
         chapter_titles=turn.chapter_titles,
     )
+    # 고른 장까지 이름이 나오지 않은 인물: 모델이 원작 지식으로 이름을 말하지 않게 막는다.
+    last = max(turn.session.chapters or [0])
+    hidden = [c["earlyNames"][str(last)] for c in turn.book.get("characters", []) if str(last) in c.get("earlyNames", {})]
+    if hidden:
+        system += "\n" + NAME_RULE.format(aliases=", ".join(f"'{alias}'" for alias in hidden))
     if group:
         others = ", ".join(item["name"] for item in turn.speakers if item is not character)
         system += GROUP_PROMPT.format(others=others, character_name=character["name"])
