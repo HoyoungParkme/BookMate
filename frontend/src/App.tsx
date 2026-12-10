@@ -1,31 +1,53 @@
-import { useEffect, useRef, useState } from "react";
-import { fetchBooks, sendChat, MOCK } from "./api";
-import type { Book, ThreadItem, TraceStep } from "./types";
-import ChapterPanel from "./components/ChapterPanel";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchBooks, sendChat } from "./api";
+import { bookLook, josa } from "./content";
+import type { Book, ThreadItem } from "./types";
+import Sidebar from "./components/Sidebar";
 import ChatThread from "./components/ChatThread";
-import TracePanel from "./components/TracePanel";
+import SidePanel, { type PanelTab } from "./components/SidePanel";
+import RelationView, { type GraphSelection } from "./components/RelationView";
+import RelationPanel from "./components/RelationPanel";
+import { graphUntil, hasGraph, pairKey, type GraphView } from "./graph";
+
+type View = "chat" | "graph";
 
 let nextId = 1;
 
 export default function App() {
-  const [book, setBook] = useState<Book | null>(null);
+  const [books, setBooks] = useState<Book[]>([]);
+  const [bookId, setBookId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [selected, setSelected] = useState<number[]>([]);
+  const [readTo, setReadTo] = useState<number | null>(null);
   const [thread, setThread] = useState<ThreadItem[]>([]);
-  const [trace, setTrace] = useState<TraceStep[]>([]);
   const [pending, setPending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [ragEnabled, setRagEnabled] = useState(true);
   const [question, setQuestion] = useState("");
+  const [activeReplyId, setActiveReplyId] = useState<number | null>(null);
+  const [focusedEvidence, setFocusedEvidence] = useState<number | null>(null);
+  const [panelTab, setPanelTab] = useState<PanelTab>("evidence");
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [view, setView] = useState<View>("chat");
+  const [graphSel, setGraphSel] = useState<GraphSelection>(null);
   // 범위가 바뀌면 세션을 새로 시작한다. 늦게 도착한 이전 세션 응답은 epoch 비교로 버린다.
   const sessionId = useRef<string | undefined>(undefined);
   const epoch = useRef(0);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
+  function loadBooks() {
+    setLoading(true);
+    setLoadError("");
     fetchBooks()
-      .then((books) => setBook(books[0] ?? null))
-      .catch((e: Error) => setLoadError(e.message));
-  }, []);
+      .then((list) => {
+        setBooks(list);
+        setBookId((cur) => cur ?? list[0]?.id ?? null);
+      })
+      .catch((e: Error) => setLoadError(e.message))
+      .finally(() => setLoading(false));
+  }
+
+  useEffect(loadBooks, []);
 
   useEffect(() => {
     if (!pending) return;
@@ -35,27 +57,78 @@ export default function App() {
     return () => clearInterval(timer);
   }, [pending]);
 
+  const book = books.find((b) => b.id === bookId) ?? null;
   const character = book?.characters[0];
-  const characterName = character?.name ?? "몽상가";
+  const characterName = character?.name ?? "인물";
+  const chapters = book?.chapters ?? [];
+  const selected = readTo == null ? [] : chapters.filter((c) => c.id <= readTo).map((c) => c.id);
+  const readToTitle = chapters.find((c) => c.id === readTo)?.title ?? "";
+  const look = bookLook(book?.id ?? "");
+  const chapterTitle = (id: number) => chapters.find((c) => c.id === id)?.title ?? `${id}장`;
+  const graph: GraphView | null = useMemo(
+    () => (book && readTo != null ? graphUntil(book.id, readTo) : null),
+    [book, readTo],
+  );
+  const graphAvailable = book ? hasGraph(book.id) : false;
+  // 관계도 데이터가 없는 책으로 바꾸면 질문하기 화면으로 돌아간다.
+  const activeView: View = graphAvailable ? view : "chat";
 
-  function changeSelection(ids: number[]) {
-    if (!book) return;
-    const sorted = [...ids].sort((a, b) => a - b);
-    setSelected(sorted);
+  // 범위가 바뀌어 고른 인물·관계가 사라졌으면 가장 관계가 많은 두 사람으로 다시 고른다.
+  useEffect(() => {
+    if (!graph) return;
+    const valid =
+      graphSel != null &&
+      (graphSel.kind === "person"
+        ? Boolean(graph.byId[graphSel.id])
+        : graph.edges.some((e) => pairKey(e.a, e.b) === pairKey(graphSel.a, graphSel.b)));
+    if (valid) return;
+    const top = [...graph.edges].sort((x, y) => y.count - x.count)[0];
+    setGraphSel(top ? { kind: "pair", a: top.a, b: top.b } : graph.people[0] ? { kind: "person", id: graph.people[0].id } : null);
+  }, [graph, graphSel]);
+
+  function selectInGraph(sel: GraphSelection) {
+    setGraphSel(sel);
+    setPanelOpen(true);
+  }
+
+  const activeReply = thread.find((t) => t.kind === "reply" && t.id === activeReplyId);
+  const activeData = activeReply?.kind === "reply" ? activeReply.data : null;
+  const activeQuestion = activeReply?.kind === "reply" ? activeReply.question : "";
+
+  function resetConversation(notice?: string) {
     epoch.current += 1;
     sessionId.current = undefined;
     setPending(false);
-    setTrace([]);
-    const titles = book.chapters.filter((c) => sorted.includes(c.id)).map((c) => c.title);
-    setThread(
-      titles.length
-        ? [{ kind: "notice", id: nextId++, text: `선택한 범위: ${titles.join(", ")} — 새 대화` }]
-        : [],
-    );
+    setActiveReplyId(null);
+    setFocusedEvidence(null);
+    setThread(notice ? [{ kind: "notice", id: nextId++, text: notice }] : []);
   }
 
-  async function submit() {
-    const q = question.trim();
+  function pickBook(id: string) {
+    if (id === bookId) return;
+    setBookId(id);
+    setReadTo(null);
+    setGraphSel(null);
+    resetConversation();
+  }
+
+  function pickChapter(id: number) {
+    if (!book || id === readTo) return;
+    const title = book.chapters.find((c) => c.id === id)?.title ?? "";
+    setReadTo(id);
+    resetConversation(thread.some((t) => t.kind !== "notice") ? `${title}까지 읽은 상태로 새 대화를 시작했어요` : undefined);
+    inputRef.current?.focus();
+  }
+
+  function showEvidence(replyId: number, index: number | null) {
+    setActiveReplyId(replyId);
+    setFocusedEvidence(index);
+    setPanelTab(index == null ? "trace" : "evidence");
+    setPanelOpen(true);
+  }
+
+  async function ask(raw: string) {
+    const q = raw.trim();
     if (!book || !character || !q || pending || selected.length === 0) return;
     const myEpoch = epoch.current;
     setQuestion("");
@@ -72,66 +145,200 @@ export default function App() {
       });
       if (myEpoch !== epoch.current) return;
       sessionId.current = res.sessionId;
-      setTrace(res.trace ?? []);
-      setThread((t) => [...t, { kind: "reply", id: nextId++, data: res }]);
+      const id = nextId++;
+      setThread((t) => [...t, { kind: "reply", id, question: q, data: res }]);
+      setActiveReplyId(id);
+      setFocusedEvidence(null);
     } catch (e) {
       if (myEpoch !== epoch.current) return;
-      setThread((t) => [...t, { kind: "error", id: nextId++, text: (e as Error).message }]);
+      setThread((t) => [...t, { kind: "error", id: nextId++, question: q, text: (e as Error).message }]);
     } finally {
       if (myEpoch === epoch.current) setPending(false);
     }
   }
 
   const noSelection = selected.length === 0;
+  const evidenceCount = activeData?.evidence.length ?? 0;
 
   return (
     <div className="app">
-      <header className="header">
-        <h1 className="brand">BookMate</h1>
-        {book && (
-          <p className="header-book">
-            『{book.title}』 <span className="muted">{book.author}</span>
+      <header className="topbar">
+        <h1 className="brand">
+          <svg className="brand-mark" viewBox="0 0 16 20" aria-hidden="true">
+            <path d="M1 1h14v18l-7-5-7 5z" />
+          </svg>
+          BookMate
+        </h1>
+        <p className="tagline">읽은 곳까지만, 원문 문장으로 답합니다</p>
+        {book && character && (
+          <p className="partner">
+            <span className="partner-avatar" style={{ background: look.cover }} aria-hidden="true">
+              {characterName.slice(0, 1)}
+            </span>
+            『{book.title}』의 {characterName}
           </p>
         )}
-        {MOCK && <span className="badge">목 모드</span>}
-        <p className="header-character">대화 상대: {characterName}</p>
       </header>
 
-      <main className="chat">
-        {loadError && <p className="error-box">책 정보를 불러오지 못했습니다: {loadError}</p>}
-        <ChatThread items={thread} characterName={characterName} pending={pending} elapsed={elapsed} />
+      <Sidebar
+        books={books}
+        book={book}
+        readTo={readTo}
+        loading={loading}
+        onPickBook={pickBook}
+        onPickChapter={pickChapter}
+        graph={graph}
+        graphAvailable={graphAvailable}
+        onOpenGraph={() => setView("graph")}
+      />
+
+      <main className="main">
+        <div className="main-bar" role="tablist" aria-label="보기">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === "chat"}
+            className={`main-tab${activeView === "chat" ? " is-active" : ""}`}
+            onClick={() => setView("chat")}
+          >
+            질문하기
+          </button>
+          {graphAvailable && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === "graph"}
+              className={`main-tab${activeView === "graph" ? " is-active" : ""}`}
+              onClick={() => setView("graph")}
+            >
+              인물 관계도{graph && <span className="tab-num">{graph.people.length}명</span>}
+            </button>
+          )}
+          {readTo != null && <span className="scope-chip">{readToTitle}까지</span>}
+          <button type="button" className="panel-toggle" onClick={() => setPanelOpen(true)}>
+            {activeView === "chat" ? (
+              <>
+                근거 문장{evidenceCount > 0 && <span className="tab-count">{evidenceCount}</span>}
+              </>
+            ) : (
+              "관계 자세히"
+            )}
+          </button>
+        </div>
+
+        {loadError ? (
+          <div className="load-error" role="alert">
+            <strong>책 목록을 불러오지 못했어요</strong>
+            <p>{loadError}</p>
+            <button type="button" className="btn-ghost" onClick={loadBooks}>
+              다시 불러오기
+            </button>
+          </div>
+        ) : activeView === "graph" ? (
+          graph && book ? (
+            <div className="graph-scroll">
+              <RelationView
+                bookTitle={book.title}
+                readToTitle={readToTitle}
+                chapterTitle={chapterTitle}
+                graph={graph}
+                selection={graphSel}
+                onSelect={selectInGraph}
+              />
+            </div>
+          ) : (
+            <div className="thread">
+              <div className="intro">
+                <h2 className="intro-title">어디까지 읽으셨나요?</h2>
+                <p className="intro-body">읽은 곳까지 고르면 그 부분까지 나온 인물과 관계만 관계도로 보여 드려요.</p>
+              </div>
+            </div>
+          )
+        ) : (
+          <ChatThread
+            items={thread}
+            characterName={characterName}
+            pending={pending}
+            elapsed={elapsed}
+            ragEnabled={ragEnabled}
+            activeReplyId={activeReplyId}
+            focusedEvidence={focusedEvidence}
+            intro={
+              !book
+                ? null
+                : noSelection
+                  ? {
+                      title: "어디까지 읽으셨나요?",
+                      body: `읽은 곳까지 고르면 『${book.title}』의 ${josa(characterName, "이", "가")} 그 부분까지만 기억하고 답해요. 결말은 미리 말하지 않아요.`,
+                    }
+                  : {
+                      title: `『${book.title}』, ${readToTitle}까지 읽으셨군요`,
+                      body: "인물의 마음, 장면의 의미, 헷갈리는 대목을 물어보세요. 읽은 부분의 원문 문장만 근거로 답합니다.",
+                    }
+            }
+            suggestions={noSelection ? [] : look.suggestions}
+            onAsk={(q) => void ask(q)}
+            onShowEvidence={showEvidence}
+          />
+        )}
+
+        {activeView === "chat" && (
         <form
           className="composer"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            void ask(question);
           }}
         >
-          <input
+          <textarea
+            ref={inputRef}
             className="composer-input"
+            rows={2}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            disabled={noSelection || pending || !book}
-            placeholder={noSelection ? "장을 먼저 골라 주세요" : `${characterName}에게 물어보세요`}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void ask(question);
+              }
+            }}
+            disabled={noSelection || !book}
+            placeholder={noSelection ? "먼저 어디까지 읽었는지 골라 주세요" : "읽다가 궁금한 점을 물어보세요"}
             aria-label="질문 입력"
           />
           <button className="btn-primary" type="submit" disabled={noSelection || pending || !question.trim()}>
-            보내기
+            묻기
           </button>
         </form>
-        {noSelection && <p className="composer-hint">장을 먼저 골라 주세요</p>}
+        )}
       </main>
 
-      <aside className="side">
-        <ChapterPanel chapters={book?.chapters ?? []} selected={selected} onChange={changeSelection} />
-        <TracePanel
-          trace={trace}
-          pending={pending}
-          elapsed={elapsed}
-          ragEnabled={ragEnabled}
-          onToggleRag={setRagEnabled}
+      {activeView === "graph" ? (
+        <RelationPanel
+          graph={graph}
+          selection={graphSel}
+          chapterTitle={chapterTitle}
+          onSelect={setGraphSel}
+          open={panelOpen}
+          onClose={() => setPanelOpen(false)}
         />
-      </aside>
+      ) : (
+      <SidePanel
+        tab={panelTab}
+        onTab={setPanelTab}
+        reply={activeData}
+        question={activeQuestion}
+        focused={focusedEvidence}
+        pending={pending}
+        elapsed={elapsed}
+        ragEnabled={ragEnabled}
+        onToggleRag={setRagEnabled}
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+      />
+      )}
+      {panelOpen && <div className="scrim" onClick={() => setPanelOpen(false)} aria-hidden="true" />}
     </div>
   );
 }
+

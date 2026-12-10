@@ -25,11 +25,13 @@ export interface Evidence {
   paragraphIds: string[];
 }
 
+/** 검색 과정 한 단계. AutoRAG 서비스가 덧붙이는 필드는 그대로 보여 준다. */
 export interface TraceStep {
   step: string;
   detail?: string;
   ms?: number;
   scope?: string;
+  [key: string]: unknown;
 }
 
 export type ChatStatus = "answered" | "insufficient_evidence" | "out_of_scope";
@@ -56,5 +58,5 @@ export interface ChatResponse {
 export type ThreadItem =
   | { kind: "notice"; id: number; text: string }
   | { kind: "user"; id: number; text: string }
-  | { kind: "reply"; id: number; data: ChatResponse }
-  | { kind: "error"; id: number; text: string };
+  | { kind: "reply"; id: number; question: string; data: ChatResponse }
+  | { kind: "error"; id: number; question: string; text: string };
