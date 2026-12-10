@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { fetchIndexStatus, refreshBooks } from "../api";
-import { formatMs } from "../evidence";
 import type { Book, IndexStatus, TraceStep } from "../types";
 
 interface Props {
@@ -77,15 +76,10 @@ export default function LibraryPanel({ onBooks }: Props) {
       </button>
       {problem && <p className="library-error">{problem}</p>}
       {trace.length > 0 && (
-        <ol className="library-trace">
-          {trace.map((t, i) => (
-            <li key={i}>
-              <span className="trace-name">{t.step}</span>
-              <span className="library-trace-detail">{t.detail}</span>
-              {typeof t.ms === "number" && <span className="trace-ms">{formatMs(t.ms)}</span>}
-            </li>
-          ))}
-        </ol>
+        // 자세한 색인 단계는 마우스를 올리면 보이고, 화면에는 한 줄만 둔다.
+        <p className="library-note" title={trace.map((t) => `${t.step}: ${t.detail}`).join(" / ")}>
+          {ready ? "색인을 마쳤어요" : "바뀐 파일만 다시 색인하는 중이에요"}
+        </p>
       )}
     </section>
   );

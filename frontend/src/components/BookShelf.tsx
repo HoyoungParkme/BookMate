@@ -43,54 +43,62 @@ export default function BookShelf({ books, bookId, onPick, readTo = null, onPick
   if (!book) return null;
   const look = bookLook(book.id);
   const others = books.filter((b) => b.id !== book.id);
+  const picked = book.chapters.find((c) => c.id === readTo);
   return (
-    <section className="landing" aria-label="이어 읽기">
-      <div className="landing-card">
-        <div className="landing-cover" style={{ ["--cover" as string]: look.cover }} aria-hidden="true">
-          <span className="landing-cover-title">{book.title}</span>
-          {look.titleEn && <span className="landing-cover-en">{look.titleEn}</span>}
-        </div>
-        <div className="landing-body">
-          <p className="landing-meta">
-            {[book.author, look.year || null, `${book.chapters.length}장`].filter(Boolean).join(" · ")}
+    <section className="openbook" aria-label="읽을 범위 고르기">
+      {/* 왼쪽 면: 속표지 */}
+      <div className="openbook-page openbook-left" style={{ ["--cover" as string]: look.cover }}>
+        <span className="openbook-ribbon" aria-hidden="true" />
+        <p className="openbook-author">{book.author}</p>
+        <h2 className="openbook-title">{book.title}</h2>
+        {look.titleEn && <p className="openbook-en">{look.titleEn}</p>}
+        <p className="openbook-year">{look.year}</p>
+        {others.length > 0 && (
+          <p className="openbook-others">
+            {others.map((b) => (
+              <button key={b.id} type="button" onClick={() => onPick(b.id)}>
+                다른 책 · {b.title} →
+              </button>
+            ))}
           </p>
-          <h2 className="landing-title" id="landing-progress">
-            어디까지 읽었나요?
-          </h2>
-          <p className="landing-sub">
-            고른 장까지만 인물이 기억하고, AutoRAG도 그 장 안의 원문에서만 근거를 찾아요.
-          </p>
-          <div className="landing-chips" role="radiogroup" aria-labelledby="landing-progress">
-            {book.chapters.map((c) => {
-              const current = c.id === readTo;
-              const read = readTo != null && c.id < readTo;
-              return (
+        )}
+      </div>
+      {/* 오른쪽 면: 목차. 읽은 곳까지 누르면 그 장까지가 검색 범위가 된다 */}
+      <div className="openbook-page openbook-right">
+        <h3 className="openbook-toc-head" id="toc-head">
+          목차 <small>읽은 곳까지 눌러 주세요</small>
+        </h3>
+        <ol
+          className={`openbook-toc${book.chapters.length > 8 ? " is-long" : ""}`}
+          role="radiogroup"
+          aria-labelledby="toc-head"
+        >
+          {book.chapters.map((c) => {
+            const current = c.id === readTo;
+            const read = readTo != null && c.id < readTo;
+            return (
+              <li key={c.id}>
                 <button
-                  key={c.id}
                   type="button"
                   role="radio"
                   aria-checked={current}
-                  className={`landing-chip${current ? " is-current" : ""}${read ? " is-read" : ""}`}
-                  title={`${c.paragraphs}문단`}
+                  className={`toc-row${current ? " is-current" : ""}${read ? " is-read" : ""}`}
                   onClick={() => onPickChapter(c.id)}
                 >
-                  {c.title}
+                  <span className="toc-mark" aria-hidden="true">
+                    {read || current ? "✓" : ""}
+                  </span>
+                  <span className="toc-title">{c.title}</span>
+                  <span className="toc-dots" aria-hidden="true" />
+                  <span className="toc-num">{c.paragraphs}</span>
                 </button>
-              );
-            })}
-          </div>
-          {others.length > 0 && (
-            <p className="landing-others">
-              다른 책
-              {others.map((b) => (
-                <button key={b.id} type="button" className="landing-other" onClick={() => onPick(b.id)}>
-                  <span className="landing-other-dot" style={{ background: bookLook(b.id).cover }} aria-hidden="true" />
-                  {b.title}
-                </button>
-              ))}
-            </p>
-          )}
-        </div>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="openbook-foot">
+          {picked ? `${picked.title}까지 읽었어요 · 아래에서 질문하세요` : "여기까지 읽은 인물과 대화합니다"}
+        </p>
       </div>
     </section>
   );
