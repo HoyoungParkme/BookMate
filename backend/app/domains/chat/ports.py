@@ -1,4 +1,5 @@
 """외부 시스템(AutoRAG 검색, LLM) 포트. service 가 의존하고 adapters 가 구현한다."""
+from collections.abc import Iterator
 from typing import Protocol
 
 
@@ -19,6 +20,10 @@ class SearchPort(Protocol):
 class LlmPort(Protocol):
     def complete(self, messages: list[dict], json_mode: bool = False, temperature: float = 0.0) -> str:
         """채팅 메시지를 보내고 응답 본문 텍스트를 돌려준다."""
+        ...
+
+    def stream(self, messages: list[dict], json_mode: bool = False, temperature: float = 0.0) -> Iterator[str]:
+        """채팅 메시지를 보내고 응답 본문 텍스트를 조각 단위로 흘려보낸다."""
         ...
 
 

@@ -2,6 +2,7 @@
 import json
 import re
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -27,6 +28,9 @@ HISTORY_MESSAGES = 6
 PARAGRAPH_ID = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]")
 PARAGRAPH_LINE = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]\s*(.*)", re.DOTALL)
 STATUSES = {"answered", "insufficient_evidence", "out_of_scope"}
+# 스트리밍 중인 JSON 에서 reply 값의 시작과, 끝까지 온 이스케이프만 포함한 본문
+REPLY_START = re.compile(r'"reply"\s*:\s*"')
+REPLY_BODY = re.compile(r'(?:[^"\\]|\\u[0-9a-fA-F]{4}|\\[^u])*')
 
 QUERY_PROMPT = (
     "Rewrite the Korean reader's question to a novel's first-person narrator as a short English search "
@@ -55,7 +59,7 @@ SYSTEM_PROMPT = """당신은 도스토옙스키의 『{book_title}』 속 인물
 - 대목이 질문에 답하기에 부족하면, 인물로서 잘 기억나지 않는다고 솔직히 말하세요. (status: insufficient_evidence)
 - 대목은 영어 번역본이지만 답은 한국어로 합니다. 문단 번호([WN-02-013] 같은 표시)는 reply 에 쓰지 마세요.
 
-[출력 형식] 아래 JSON 객체 하나만 출력합니다.
+[출력 형식] 아래 JSON 객체 하나만 출력합니다. 키는 반드시 reply 를 맨 먼저, 아래 순서대로 씁니다.
 {{
   "reply": "인물의 목소리로 한 답",
   "interpretation": "한두 문장. 인물의 목소리가 아닌 AI의 해석임이 드러나게 쓴다. 없으면 빈 문자열",
@@ -150,6 +154,53 @@ def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPor
         InvalidChatRequest: 작품·인물·장 선택이 잘못됨.
         UpstreamFailure: 검색 또는 모델 호출 실패.
     """
+    session, trace, evidence, messages = _prepare(db, request, books, search, llm)
+    try:
+        answer = _parse_answer(llm.complete(messages, json_mode=True, temperature=0.7))
+    except ExternalServiceError as exc:
+        db.rollback()
+        raise UpstreamFailure(str(exc)) from exc
+    return _save(db, session, request.question, answer, evidence, trace)
+
+
+def chat_stream(
+    db: Session, request: ChatRequest, books: list[dict], search: SearchPort, llm: LlmPort
+) -> Iterator[dict]:
+    """chat() 과 같은 일을 하되 과정을 이벤트로 흘려보낸다: trace → delta 반복 → done. 실패하면 error."""
+    try:
+        session, trace, evidence, messages = _prepare(db, request, books, search, llm)
+        yield {"type": "trace", "trace": trace, "evidence": [item.model_dump(by_alias=True) for item in evidence]}
+        raw, sent = "", ""
+        for piece in llm.stream(messages, json_mode=True, temperature=0.7):
+            raw += piece
+            reply = _partial_reply(raw)
+            if len(reply) > len(sent):
+                yield {"type": "delta", "text": reply[len(sent):]}
+                sent = reply
+    except (InvalidChatRequest, UpstreamFailure, ExternalServiceError) as exc:
+        db.rollback()
+        yield {"type": "error", "detail": str(exc)}
+        return
+    response = _save(db, session, request.question, _parse_answer(raw), evidence, trace)
+    yield {"type": "done", **response.model_dump(by_alias=True)}
+
+
+def get_messages(db: Session, session_id: str) -> MessagesResponse:
+    """세션의 대화 기록을 시간순으로 돌려준다. 없는 세션이면 SessionNotFound."""
+    session = _get_session(db, session_id)
+    if session is None:
+        raise SessionNotFound(session_id)
+    return MessagesResponse(
+        session_id=str(session.id),
+        chapters=session.chapters,
+        messages=[MessageOut.model_validate(message) for message in crud.list_messages(db, session.id)],
+    )
+
+
+def _prepare(
+    db: Session, request: ChatRequest, books: list[dict], search: SearchPort, llm: LlmPort
+) -> tuple[ChatSession, list[dict], list[Evidence], list[dict]]:
+    """답변 생성 전 단계(범위 검증 → 세션 결정 → 검색 → 프롬프트 조립)를 하고 세션·검색 과정·근거·메시지를 돌려준다."""
     book, character = _find_book_and_character(books, request.book_id, request.character_id)
     titles = {chapter["id"]: chapter["title"] for chapter in book["chapters"]}
     chapters = sorted(set(request.chapters))
@@ -186,38 +237,29 @@ def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPor
             for message in history
         ]
         messages.append({"role": "user", "content": _question_with_passages(request.question, evidence)})
-        answer = _parse_answer(llm.complete(messages, json_mode=True, temperature=0.7))
     except ExternalServiceError as exc:
         db.rollback()
         raise UpstreamFailure(str(exc)) from exc
+    return session, trace, evidence, messages
 
-    evidence_json = [item.model_dump(by_alias=True) for item in evidence]
-    crud.add_message(db, session.id, "user", request.question)
+
+def _save(
+    db: Session, session: ChatSession, question: str, answer: dict, evidence: list[Evidence], trace: list[dict]
+) -> ChatResponse:
+    """질문과 인물의 답을 저장(commit)하고 응답을 만든다."""
+    crud.add_message(db, session.id, "user", question)
     crud.add_message(
         db,
         session.id,
         "character",
         answer["reply"],
         interpretation=answer["interpretation"],
-        evidence=evidence_json,
+        evidence=[item.model_dump(by_alias=True) for item in evidence],
         trace=trace,
         status=answer["status"],
     )
     db.commit()
-
     return ChatResponse(session_id=str(session.id), evidence=evidence, trace=trace, **answer)
-
-
-def get_messages(db: Session, session_id: str) -> MessagesResponse:
-    """세션의 대화 기록을 시간순으로 돌려준다. 없는 세션이면 SessionNotFound."""
-    session = _get_session(db, session_id)
-    if session is None:
-        raise SessionNotFound(session_id)
-    return MessagesResponse(
-        session_id=str(session.id),
-        chapters=session.chapters,
-        messages=[MessageOut.model_validate(message) for message in crud.list_messages(db, session.id)],
-    )
 
 
 def _find_book_and_character(books: list[dict], book_id: str, character_id: str) -> tuple[dict, dict]:
@@ -305,3 +347,16 @@ def _parse_answer(raw: str) -> dict:
         "interpretation": interpretation.strip() if isinstance(interpretation, str) else "",
         "status": status if status in STATUSES else "answered",
     }
+
+
+def _partial_reply(text: str) -> str:
+    """스트리밍 중인 JSON 조각에서 지금까지 온 reply 값을 꺼낸다. 덜 온 이스케이프는 다음 조각까지 미룬다."""
+    start = REPLY_START.search(text)
+    if start is None:
+        return ""
+    try:
+        reply = json.loads(f'"{REPLY_BODY.match(text, start.end())[0]}"', strict=False)
+    except ValueError:
+        return ""
+    # 이모지처럼 \uXXXX 두 개로 오는 글자는 앞 절반만 왔으면 빼 둔다.
+    return reply[:-1] if reply and "\ud800" <= reply[-1] <= "\udbff" else reply

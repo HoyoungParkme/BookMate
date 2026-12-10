@@ -9,17 +9,16 @@ const STATUS_LABEL: Record<string, string> = {
 interface Props {
   items: ThreadItem[];
   characterName: string;
-  pending: boolean;
   elapsed: number;
   onOpenSource: (target: SourceTarget) => void;
 }
 
-export default function ChatThread({ items, characterName, pending, elapsed, onOpenSource }: Props) {
+export default function ChatThread({ items, characterName, elapsed, onOpenSource }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [items.length, pending]);
+  }, [items]);
 
   return (
     <div className="thread">
@@ -47,15 +46,18 @@ export default function ChatThread({ items, characterName, pending, elapsed, onO
               </div>
             );
           case "reply":
-            return <Reply key={item.id} data={item.data} characterName={characterName} onOpenSource={onOpenSource} />;
+            return (
+              <Reply
+                key={item.id}
+                data={item.data}
+                streaming={item.streaming}
+                elapsed={elapsed}
+                characterName={characterName}
+                onOpenSource={onOpenSource}
+              />
+            );
         }
       })}
-      {pending && (
-        <div className="msg msg-character msg-pending">
-          <span className="msg-name">{characterName}</span>
-          <p>원문을 떠올리는 중… {elapsed}초</p>
-        </div>
-      )}
       <div ref={endRef} />
     </div>
   );
@@ -63,10 +65,14 @@ export default function ChatThread({ items, characterName, pending, elapsed, onO
 
 function Reply({
   data,
+  streaming,
+  elapsed,
   characterName,
   onOpenSource,
 }: {
   data: ChatResponse;
+  streaming?: boolean;
+  elapsed: number;
   characterName: string;
   onOpenSource: (target: SourceTarget) => void;
 }) {
@@ -78,7 +84,14 @@ function Reply({
         <span className="msg-name">{characterName}</span>
         {statusLabel && <span className="badge">{statusLabel}</span>}
       </div>
-      <p className="msg-reply">{data.reply}</p>
+      {streaming && !data.reply ? (
+        <p className="msg-pending">원문을 떠올리는 중… {elapsed}초</p>
+      ) : (
+        <p className="msg-reply">
+          {data.reply}
+          {streaming && <span className="caret" aria-hidden="true" />}
+        </p>
+      )}
       {data.interpretation?.trim() && (
         <div className="interpretation">
           <span className="interpretation-label">해석</span>
