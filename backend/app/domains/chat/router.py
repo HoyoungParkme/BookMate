@@ -8,7 +8,7 @@ from app.domains.chat import service
 from app.domains.chat.adapters.autorag import AutoRagSearch
 from app.domains.chat.adapters.llm import OpenAiLlm
 from app.domains.chat.ports import LlmPort, SearchPort
-from app.domains.chat.schemas import ChatRequest, ChatResponse, MessagesResponse
+from app.domains.chat.schemas import ChapterResponse, ChatRequest, ChatResponse, MessagesResponse
 
 router = APIRouter()
 
@@ -33,6 +33,18 @@ def health() -> dict:
 @router.get("/books")
 def list_books(books: list[dict] = Depends(get_books)) -> list[dict]:
     return books
+
+
+@router.get("/books/{book_id}/chapters/{chapter_id}", response_model=ChapterResponse)
+def get_chapter(book_id: str, chapter_id: int, chapters: str = "", books: list[dict] = Depends(get_books)):
+    """장 원문. chapters 쿼리(예: 1,2)는 독자가 고른 장이며, 그 밖의 장은 403."""
+    selected = [int(part) for part in chapters.split(",") if part.strip().isdigit()]
+    try:
+        return service.get_chapter(settings.corpus_dir, books, book_id, chapter_id, selected)
+    except service.ChapterNotFound as exc:
+        raise HTTPException(status_code=404, detail="없는 작품 또는 장입니다") from exc
+    except service.ChapterNotAllowed as exc:
+        raise HTTPException(status_code=403, detail="아직 고르지 않은 장의 원문은 열 수 없습니다") from exc
 
 
 @router.post("/chat", response_model=ChatResponse)

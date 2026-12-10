@@ -25,6 +25,25 @@ export interface Evidence {
   paragraphIds: string[];
 }
 
+export interface Paragraph {
+  id: string;
+  text: string;
+}
+
+export interface ChapterText {
+  chapter: number;
+  title: string;
+  paragraphs: Paragraph[];
+}
+
+/** 원문 보기에서 열 위치: 누른 문단과, 같은 근거에 함께 인용된 문단들 */
+export interface SourceTarget {
+  chapter: number;
+  chapterTitle: string;
+  paragraphId: string;
+  citedIds: string[];
+}
+
 export interface TraceStep {
   step: string;
   detail?: string;

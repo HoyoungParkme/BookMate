@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { ChatResponse, ThreadItem } from "../types";
+import type { ChatResponse, SourceTarget, ThreadItem } from "../types";
 
 const STATUS_LABEL: Record<string, string> = {
   insufficient_evidence: "근거 부족",
@@ -11,9 +11,10 @@ interface Props {
   characterName: string;
   pending: boolean;
   elapsed: number;
+  onOpenSource: (target: SourceTarget) => void;
 }
 
-export default function ChatThread({ items, characterName, pending, elapsed }: Props) {
+export default function ChatThread({ items, characterName, pending, elapsed, onOpenSource }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function ChatThread({ items, characterName, pending, elapsed }: P
               </div>
             );
           case "reply":
-            return <Reply key={item.id} data={item.data} characterName={characterName} />;
+            return <Reply key={item.id} data={item.data} characterName={characterName} onOpenSource={onOpenSource} />;
         }
       })}
       {pending && (
@@ -60,7 +61,15 @@ export default function ChatThread({ items, characterName, pending, elapsed }: P
   );
 }
 
-function Reply({ data, characterName }: { data: ChatResponse; characterName: string }) {
+function Reply({
+  data,
+  characterName,
+  onOpenSource,
+}: {
+  data: ChatResponse;
+  characterName: string;
+  onOpenSource: (target: SourceTarget) => void;
+}) {
   const evidence = data.evidence ?? [];
   const statusLabel = STATUS_LABEL[data.status];
   return (
@@ -84,7 +93,26 @@ function Reply({ data, characterName }: { data: ChatResponse; characterName: str
               <li key={i} className="evidence-item">
                 <div className="evidence-meta">
                   <strong>{ev.chapterTitle}</strong>
-                  <span>{(ev.paragraphIds ?? []).join(", ")}</span>
+                  <span className="evidence-ids">
+                    {(ev.paragraphIds ?? []).map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="evidence-id"
+                        title="원문에서 보기"
+                        onClick={() =>
+                          onOpenSource({
+                            chapter: ev.chapter,
+                            chapterTitle: ev.chapterTitle,
+                            paragraphId: id,
+                            citedIds: ev.paragraphIds,
+                          })
+                        }
+                      >
+                        {id}
+                      </button>
+                    ))}
+                  </span>
                 </div>
                 <blockquote lang="en">{ev.excerpt}</blockquote>
               </li>

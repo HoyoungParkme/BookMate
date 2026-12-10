@@ -1,4 +1,4 @@
-import type { Book, ChatRequest, ChatResponse } from "./types";
+import type { Book, ChapterText, ChatRequest, ChatResponse } from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:8000";
 export const MOCK = import.meta.env.VITE_MOCK === "1";
@@ -34,6 +34,12 @@ export function sendChat(body: ChatRequest): Promise<ChatResponse> {
   });
 }
 
+/** 장 원문. chapters 는 독자가 고른 장이며, 그 밖의 장은 서버가 403 으로 막는다. */
+export function fetchChapter(bookId: string, chapterId: number, chapters: number[]): Promise<ChapterText> {
+  if (MOCK) return mockChapter(chapterId, chapters);
+  return request<ChapterText>(`/api/books/${bookId}/chapters/${chapterId}?chapters=${chapters.join(",")}`);
+}
+
 // ---- 목(mock) 모드: VITE_MOCK=1 일 때 백엔드 없이 화면 확인용 ----
 
 const mockBooks: Book[] = [
@@ -52,6 +58,20 @@ const mockBooks: Book[] = [
     characters: [{ id: "dreamer", name: "몽상가" }],
   },
 ];
+
+function mockChapter(chapterId: number, chapters: number[]): Promise<ChapterText> {
+  const chapter = mockBooks[0].chapters.find((c) => c.id === chapterId);
+  if (!chapter) return Promise.reject(new Error("없는 작품 또는 장입니다"));
+  if (!chapters.includes(chapterId)) return Promise.reject(new Error("아직 고르지 않은 장의 원문은 열 수 없습니다"));
+  return Promise.resolve({
+    chapter: chapterId,
+    title: chapter.title,
+    paragraphs: Array.from({ length: 30 }, (_, i) => ({
+      id: `WN-0${chapterId}-${String(i + 1).padStart(3, "0")}`,
+      text: `(목 데이터) ${chapter.titleEn}, paragraph ${i + 1}. It suddenly seemed to me that I was lonely, that every one was forsaking me and going away from me.`,
+    })),
+  });
+}
 
 /** 질문에 "결말"이 들어가면 out_of_scope, "오류"가 들어가면 에러를 흉내 낸다. */
 function mockChat(body: ChatRequest): Promise<ChatResponse> {
