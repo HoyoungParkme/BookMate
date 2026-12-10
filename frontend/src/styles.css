@@ -965,4 +965,12 @@ body {
 .openbook { scrollbar-width: none; }
 
 /* 어느 책이든 같은 크기의 펼친 책. 화면이 낮으면 높이만 줄고 책 안에서 스크롤 */
-.openbook { width: min(1000px, calc(100% - 2 * var(--gutter))); height: 480px; align-self: center; }
+.openbook {
+  /* 펼친 책 비율: 한 면 2:3, 양면 4:3. 화면 높이에 맞춰 크기만 바뀐다 */
+  height: min(640px, calc(100vh - 320px));
+  width: auto;
+  aspect-ratio: 4 / 3;
+  max-width: calc(100% - 2 * var(--gutter));
+  flex: none;
+  align-self: center;
+}
