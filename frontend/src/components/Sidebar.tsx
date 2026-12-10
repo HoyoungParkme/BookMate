@@ -20,7 +20,6 @@ interface Props {
 export default function Sidebar(props: Props) {
   const { books, book, readTo, loading, onPickBook, onPickChapter, graph, graphAvailable, onOpenGraph } = props;
   const chapters = book?.chapters ?? [];
-  const remaining = readTo == null ? 0 : chapters.filter((c) => c.id > readTo).length;
 
   return (
     <aside className="sidebar" aria-label="읽기 범위">
@@ -76,13 +75,6 @@ export default function Sidebar(props: Props) {
             );
           })}
         </div>
-        <p className={`scope-note${readTo == null ? " is-empty" : ""}`}>
-          {readTo == null
-            ? "읽은 곳까지 고르면, 인물은 그 부분까지만 기억하고 답해요."
-            : remaining > 0
-              ? `뒤의 ${remaining}개 장은 답변 근거에서 빠집니다. 결말을 물어도 미리 알려 주지 않아요.`
-              : "끝까지 읽으셨네요. 모든 장에서 근거를 찾습니다."}
-        </p>
       </section>
 
       {graphAvailable && (

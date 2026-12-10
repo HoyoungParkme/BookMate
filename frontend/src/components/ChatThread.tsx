@@ -41,7 +41,7 @@ export default function ChatThread(props: Props) {
 
   return (
     <div className="thread">
-      {intro && (
+      {intro?.title && (
         <div className="intro">
           <h2 className="intro-title">{intro.title}</h2>
           <p className="intro-body">{intro.body}</p>
@@ -53,7 +53,6 @@ export default function ChatThread(props: Props) {
           {suggestions.map((s) => (
             <button key={s.question} type="button" className="suggestion" onClick={() => onAsk(s.question)}>
               <span className="suggestion-q">{s.question}</span>
-              <span className="suggestion-hint">{s.hint}</span>
             </button>
           ))}
         </div>

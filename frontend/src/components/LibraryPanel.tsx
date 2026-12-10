@@ -68,10 +68,13 @@ export default function LibraryPanel({ onBooks }: Props) {
           {label}
         </span>
       </div>
-      <button type="button" className="library-btn" disabled={pending} onClick={() => void refresh()}>
+      <button
+        type="button"
+        className="library-btn"
+        title="corpus 폴더에 넣은 새 책을 AutoRAG로 색인해요"
+        disabled={pending} onClick={() => void refresh()}>
         {pending && <span className="spinner" aria-hidden="true" />}새 책 색인하기
       </button>
-      <p className="library-note">corpus 폴더에 책을 넣고 누르면 AutoRAG가 색인합니다.</p>
       {problem && <p className="library-error">{problem}</p>}
       {trace.length > 0 && (
         <ol className="library-trace">

@@ -343,7 +343,7 @@ export default function App() {
               인물 관계도{graph && <span className="tab-num">{graph.people.length}명</span>}
             </button>
           )}
-          <span className="scope-chip" title="AutoRAG가 이 범위의 원문에서만 근거를 찾습니다">
+          <span className="scope-chip" title="AutoRAG는 이 범위 원문에서만 근거를 찾아요">
             {readTo == null
               ? "AutoRAG 검색 범위: 아직 고르지 않음"
               : `AutoRAG 검색 범위: ${chapters[0]?.title}~${readToTitle} · ${chapters
@@ -420,12 +420,9 @@ export default function App() {
                 : noSelection
                   ? {
                       title: "어디까지 읽으셨나요?",
-                      body: `읽은 곳까지 고르면 『${book.title}』의 ${josa(characterName, "이", "가")} 그 부분까지만 기억하고 답해요. 결말은 미리 말하지 않아요.`,
+                      body: `${josa(characterName, "은", "는")} 고른 장까지만 기억해요.`,
                     }
-                  : {
-                      title: `『${book.title}』, ${readToTitle}까지 읽으셨군요`,
-                      body: "인물의 마음, 장면의 의미, 헷갈리는 대목을 물어보세요. 읽은 부분의 원문 문장만 근거로 답합니다.",
-                    }
+                  : { title: "", body: "" }
             }
             suggestions={noSelection ? [] : look.suggestions}
             onAsk={(q) => void ask(q)}

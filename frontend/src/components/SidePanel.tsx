@@ -23,11 +23,6 @@ interface Props {
 
 const KNOWN_KEYS = new Set(["step", "detail", "ms", "scope"]);
 
-const GUIDE = [
-  { title: "읽은 범위만 찾아요", body: "고른 장까지의 원문에서만 근거를 찾습니다." },
-  { title: "문장으로 확인해요", body: "답변의 [1], [2]를 누르면 근거가 된 원문 문단을 볼 수 있어요." },
-  { title: "결말은 기다려요", body: "뒷부분을 물으면 그 부분을 읽은 뒤에 답해 드려요." },
-];
 
 /** 오른쪽: 선택한 답변의 원문 근거와 AutoRAG 검색 로그 */
 export default function SidePanel(props: Props) {
@@ -92,18 +87,7 @@ function EvidenceView({
   if (!reply) {
     return (
       <>
-        <p className="panel-lead">답변에 쓰인 원문 문장이 여기에 표시됩니다.</p>
-        <ol className="guide">
-          {GUIDE.map((g, i) => (
-            <li key={g.title} className="guide-item">
-              <span className="guide-no">{i + 1}</span>
-              <div>
-                <strong>{g.title}</strong>
-                <p>{g.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <p className="panel-lead">답변에 쓴 원문 문장이 여기에 나와요.</p>
       </>
     );
   }
@@ -162,16 +146,14 @@ function TraceView({ reply, pending, elapsed, ragEnabled, onToggleRag, deep, onT
         <input type="checkbox" checked={ragEnabled} onChange={(e) => onToggleRag(e.target.checked)} />
         <span className="switch-track" aria-hidden="true" />
         <span>
-          <strong>AutoRAG로 원문 검색</strong>
-          <small>끄면 원문 근거 없이 모델만으로 답해요</small>
+          <strong title="끄면 원문 근거 없이 모델만으로 답해요">AutoRAG로 원문 검색</strong>
         </span>
       </label>
       <label className={`switch${ragEnabled ? "" : " is-disabled"}`}>
         <input type="checkbox" checked={deep} disabled={!ragEnabled} onChange={(e) => onToggleDeep(e.target.checked)} />
         <span className="switch-track" aria-hidden="true" />
         <span>
-          <strong>깊이 찾기</strong>
-          <small>AutoRAG Agent가 여러 번 검색하고 원문을 직접 확인해요. 더 오래 걸려요</small>
+          <strong title="AutoRAG Agent가 여러 번 찾아보고 원문을 직접 읽어요. 1분쯤 걸려요">깊이 찾기 · AutoRAG Agent</strong>
         </span>
       </label>
 
@@ -182,7 +164,7 @@ function TraceView({ reply, pending, elapsed, ragEnabled, onToggleRag, deep, onT
           <b>{elapsed}초</b>
         </p>
       ) : trace.length === 0 ? (
-        <p className="panel-lead">질문을 보내면 그 답변의 검색 과정이 단계별로 표시됩니다.</p>
+        <p className="panel-lead">질문하면 검색 과정을 단계별로 보여 드려요.</p>
       ) : (
         <ol className="trace">
           {trace.map((t, i) => {
