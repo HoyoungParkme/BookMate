@@ -967,10 +967,16 @@ body {
 /* 어느 책이든 같은 크기의 펼친 책. 화면이 낮으면 높이만 줄고 책 안에서 스크롤 */
 .openbook {
   /* 펼친 책 비율: 한 면 2:3, 양면 4:3. 화면 높이에 맞춰 크기만 바뀐다 */
-  height: min(640px, calc(100vh - 320px));
+  height: min(620px, calc(100vh - 340px));
   width: auto;
   aspect-ratio: 4 / 3;
   max-width: calc(100% - 2 * var(--gutter));
   flex: none;
   align-self: center;
 }
+
+/* 첫 화면의 추천 질문: 책 아래 한 줄 칩. 카드보다 낮아서 잘리지 않는다 */
+.app.no-panel .thread { padding-top: 14px; padding-bottom: 10px; }
+.app.no-panel .suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.app.no-panel .suggestion { flex-direction: row; padding: 8px 16px; border-radius: 999px; }
+.app.no-panel .suggestion-q { font-size: 14px; line-height: 1.4; }
