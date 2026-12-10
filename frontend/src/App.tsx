@@ -6,6 +6,7 @@ import Sidebar from "./components/Sidebar";
 import LibraryPanel from "./components/LibraryPanel";
 import SourceViewer from "./components/SourceViewer";
 import ChatThread from "./components/ChatThread";
+import ChapterShelf from "./components/ChapterShelf";
 import SidePanel, { type PanelTab } from "./components/SidePanel";
 import RelationView, { type GraphSelection } from "./components/RelationView";
 import RelationPanel from "./components/RelationPanel";
@@ -296,6 +297,10 @@ export default function App() {
             </div>
           )
         ) : (
+          <>
+          {book && !thread.some((item) => item.kind !== "notice") && (
+            <ChapterShelf book={book} readTo={readTo} onPick={pickChapter} />
+          )}
           <ChatThread
             items={thread}
             characterName={characterName}
@@ -321,6 +326,7 @@ export default function App() {
             onAsk={(q) => void ask(q)}
             onShowEvidence={showEvidence}
           />
+          </>
         )}
 
         {activeView === "chat" && (
