@@ -17,8 +17,7 @@ export default function BookShelf({ books, bookId, onPick }: Props) {
           <span>책 {books.length}권 · 원문에서만 답하는 인물들</span>
         </p>
         <p className="shelf-meta">
-          AutoRAG 색인
-          <span>책을 고른 뒤 왼쪽에서 읽은 곳을 고르세요</span>
+          {books.length} VOLUMES · AUTORAG INDEXED
         </p>
       </header>
       <div className="shelf-row">

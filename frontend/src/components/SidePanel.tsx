@@ -121,8 +121,8 @@ function EvidenceView({
   }
   return (
     <>
-      <p className="panel-lead">
-        <q>{question}</q>에 쓰인 원문 {reply.evidence.length}개
+      <p className="panel-lead" title={question}>
+        이 답변의 원문 근거 {reply.evidence.length}개
       </p>
       {reply.evidence.map((ev, i) => (
         <article key={i} data-index={i} className={`source${focused === i ? " is-focused" : ""}`}>

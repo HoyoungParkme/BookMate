@@ -27,7 +27,7 @@ from app.domains.chat.schemas import (
 MAX_EVIDENCE = 6
 MAX_EXCERPT_CHARS = 1500
 HISTORY_MESSAGES = 6
-PARAGRAPH_ID = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]")
+PARAGRAPH_ID = re.compile(r"\[([A-Z]+(?:-REL)?-\d{2}-\d{3})\]")  # 관계 카드(WN-REL-03-001)도 근거 번호로 인정
 PARAGRAPH_LINE = re.compile(r"\[([A-Z]+-\d{2}-\d{3})\]\s*(.*)", re.DOTALL)
 STATUSES = {"answered", "insufficient_evidence", "out_of_scope"}
 # 스트리밍 중인 JSON 에서 reply 값의 시작과, 끝까지 온 이스케이프만 포함한 본문
@@ -205,11 +205,15 @@ def chat_stream(
                     yield {"type": "delta", "text": reply[len(sent):]}
                     sent = reply
             answers.append(_parse_answer(raw))
+        response, replies = _save(db, turn, answers)
     except (InvalidChatRequest, UpstreamFailure, ExternalServiceError) as exc:
         db.rollback()
         yield {"type": "error", "detail": str(exc)}
         return
-    response, replies = _save(db, turn, answers)
+    except Exception:  # noqa: BLE001 - 스트림 도중 예외는 연결을 끊지 말고 오류 이벤트로 알린다
+        db.rollback()
+        yield {"type": "error", "detail": "답변을 저장하지 못했습니다. 다시 물어봐 주세요."}
+        return
     yield {
         "type": "done",
         **response.model_dump(by_alias=True),
@@ -283,7 +287,10 @@ def _find_speakers(book: dict, character_ids: list[str], last_chapter: int) -> l
     speakers = [characters[character_id] for character_id in ids]
     if any(item.get("firstChapter", 1) > last_chapter for item in speakers):
         raise InvalidChatRequest("고른 장까지 아직 등장하지 않은 인물과는 대화할 수 없습니다")
-    return speakers
+    # 이름이 뒤에서야 밝혀지는 인물은 그 장 전까지 그때의 호칭으로 부른다 (예: 1장의 '운하의 아가씨').
+    return [
+        {**item, "name": item.get("earlyNames", {}).get(str(last_chapter), item["name"])} for item in speakers
+    ]
 
 
 def _speaker_messages(turn: Turn, character: dict, answers: list[dict]) -> list[dict]:

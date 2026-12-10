@@ -718,9 +718,10 @@ body {
    ============================================================ */
 .shelf {
   flex: none;
-  margin: 16px var(--gutter) 0;
-  padding: 18px 24px 0;
-  border-radius: var(--radius);
+  margin: 0;
+  padding: 24px 32px 0;
+  min-height: 300px;
+  border-radius: 0;
   background: radial-gradient(120% 90% at 50% 0%, #2c3140 0%, #1b1e27 60%, #14161d 100%);
   color: #f3ecdf;
   overflow: hidden;
@@ -735,20 +736,21 @@ body {
   font-family: var(--font-book);
   font-size: 20px;
 }
-.shelf-title span,
-.shelf-meta span {
+.shelf-title span {
   display: block;
   margin-top: 4px;
   font-family: var(--font-body);
   font-size: 11px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0;
   color: #a9a395;
 }
 .shelf-meta {
   margin: 0;
   text-align: right;
+  font-family: var(--font-en);
+  text-transform: uppercase;
   font-size: 11px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.2em;
   color: #cfc7b6;
 }
 .shelf-row {
@@ -759,7 +761,7 @@ body {
   padding: 34px 8px 0;
   perspective: 900px;
   justify-content: safe center;
-  overflow-x: auto;
+  overflow: visible;
 }
 .volume {
   position: relative;
@@ -827,7 +829,7 @@ body {
 }
 .shelf-board {
   height: 14px;
-  margin: 0 -24px;
+  margin: 0 -32px;
   background: linear-gradient(#5a3f2c, #2e1f15);
   box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.12) inset, 0 -10px 24px rgba(0, 0, 0, 0.5);
 }

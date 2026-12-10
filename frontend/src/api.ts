@@ -62,7 +62,11 @@ export function sendChat(body: ChatRequest): Promise<ChatResponse> {
 }
 
 /** 답변을 SSE 로 받아 이벤트마다 onEvent 를 부른다. error 이벤트나 중간에 끊긴 응답은 Error 로 던진다. */
-export async function sendChatStream(body: ChatRequest, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
+export async function sendChatStream(
+  body: ChatRequest,
+  onEvent: (event: ChatStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
   if (MOCK) {
     // 내장 응답 모드: 완성된 답을 조각내어 흘려보낸다. 여러 명이면 인물마다 차례로 답한다.
     const res = await mockChat(body);
@@ -84,6 +88,7 @@ export async function sendChatStream(body: ChatRequest, onEvent: (event: ChatStr
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal,
     });
   } catch {
     throw new Error(`서버에 연결할 수 없습니다 (${API_URL})`);

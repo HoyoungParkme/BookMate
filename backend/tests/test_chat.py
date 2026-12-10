@@ -32,7 +32,7 @@ class FakeSearch:
         return {
             "mode": "retrieve",
             "results": [
-                {"chapter": 1, "excerpt": "[WN-01-004] I met her. " + "x" * 900, "score": 0.9, "foundBy": ["q"]},
+                {"chapter": 1, "excerpt": "[WN-01-004] I met her. " + "x" * 2000, "score": 0.9, "foundBy": ["q"]},
                 {"chapter": 3, "excerpt": "[WN-03-001] spoiler", "score": 0.8, "foundBy": ["q"]},
                 {"chapter": None, "excerpt": "no chapter", "score": 0, "foundBy": []},
             ],

@@ -43,6 +43,8 @@ export default function App() {
   const epoch = useRef(0);
   // 답이 흘러나오는 동안 새 질문이 겹쳐 들어가지 않게 막는다.
   const busy = useRef(false);
+  // 진행 중인 답변 요청. 범위·상대를 바꾸면 끊어서 검색 순서를 비운다.
+  const inflight = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   function loadBooks() {
@@ -147,6 +149,9 @@ export default function App() {
 
   function resetConversation(notice?: string) {
     epoch.current += 1;
+    inflight.current?.abort();
+    inflight.current = null;
+    busy.current = false;
     sessionId.current = undefined;
     setPending(false);
     setActiveReplyId(null);
@@ -185,6 +190,8 @@ export default function App() {
     if (!book || !character || !q || pending || busy.current || selected.length === 0) return;
     busy.current = true;
     const myEpoch = epoch.current;
+    const ctrl = new AbortController();
+    inflight.current = ctrl;
     setQuestion("");
     setThread((t) => [...t, { kind: "user", id: nextId++, text: q }]);
     setPending(true);
@@ -252,16 +259,20 @@ export default function App() {
             );
           }
         },
+        ctrl.signal,
       );
     } catch (e) {
-      if (myEpoch !== epoch.current) return;
+      if (myEpoch !== epoch.current || ctrl.signal.aborted) return;
       setThread((t) => [
         ...t.filter((item) => !ids.includes(item.id)),
         { kind: "error", id: nextId++, question: q, text: (e as Error).message },
       ]);
     } finally {
       if (myEpoch === epoch.current) setPending(false);
-      busy.current = false;
+      if (inflight.current === ctrl) {
+        inflight.current = null;
+        busy.current = false;
+      }
     }
   }
 
@@ -332,7 +343,13 @@ export default function App() {
               인물 관계도{graph && <span className="tab-num">{graph.people.length}명</span>}
             </button>
           )}
-          {readTo != null && <span className="scope-chip">{readToTitle}까지</span>}
+          <span className="scope-chip" title="AutoRAG가 이 범위의 원문에서만 근거를 찾습니다">
+            {readTo == null
+              ? "AutoRAG 검색 범위: 아직 고르지 않음"
+              : `AutoRAG 검색 범위: ${chapters[0]?.title}~${readToTitle} · ${chapters
+                  .filter((c) => c.id <= readTo)
+                  .reduce((sum, c) => sum + c.paragraphs, 0)}문단`}
+          </span>
           <button type="button" className="panel-toggle" onClick={() => setPanelOpen(true)}>
             {activeView === "chat" ? (
               <>

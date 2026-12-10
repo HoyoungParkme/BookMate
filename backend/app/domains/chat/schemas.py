@@ -1,7 +1,7 @@
 """대화 API 요청·응답 스키마(JSON 은 camelCase). router 와 service 가 사용한다."""
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -14,7 +14,7 @@ class ChatRequest(CamelModel):
     character_ids: list[str] = []  # 대화 상대(1~4명). 여럿이면 단체 대화
     character_id: str | None = None  # 예전 방식(한 명). character_ids 가 비면 이것을 쓴다
     chapters: list[int]
-    question: str
+    question: str = Field(min_length=1)
     session_id: str | None = None
     rag_enabled: bool = True
     deep: bool = False  # True 면 AutoRAG Agent 가 반복 검색·원문 확인을 한다
