@@ -96,8 +96,8 @@ def test_chat_filters_evidence_and_persists_two_messages(ctx):
     assert set(data) == {"sessionId", "reply", "interpretation", "evidence", "trace", "status"}
     assert data["status"] == "answered"
     assert search.calls == [("dreamer meets Nastenka", "white-nights", [1, 2])]
-    assert data["trace"][0] == {"step": "query", "detail": "영어 검색어: dreamer meets Nastenka"}
-    assert data["trace"][1]["step"] == "retrieve"
+    assert [step["step"] for step in data["trace"]] == ["qwen", "query", "retrieve", "answer"]
+    assert data["trace"][1] == {"step": "query", "detail": "영어 검색어: dreamer meets Nastenka"}
 
     assert [item["chapter"] for item in data["evidence"]] == [1]  # 3장·장 없음은 걸러진다
     evidence = data["evidence"][0]

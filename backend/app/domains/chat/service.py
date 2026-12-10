@@ -1,6 +1,7 @@
 """인물 대화 비즈니스 로직(범위 검증, 검색, 답변 생성, 저장). router 가 호출한다."""
 import json
 import re
+import time
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -186,6 +187,7 @@ def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPor
     """
     turn = _prepare(db, request, books, search, llm)
     answers: list[dict] = []
+    started = time.perf_counter()
     try:
         for character in turn.speakers:
             raw = llm.complete(_speaker_messages(turn, character, answers), json_mode=True, temperature=0.7)
@@ -193,6 +195,7 @@ def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPor
     except ExternalServiceError as exc:
         db.rollback()
         raise UpstreamFailure(str(exc)) from exc
+    turn.trace.append(_answer_step(llm, started))
     response, _ = _save(db, turn, answers)
     return response
 
@@ -205,6 +208,7 @@ def chat_stream(
         turn = _prepare(db, request, books, search, llm)
         yield {"type": "trace", "trace": turn.trace, "evidence": [item.model_dump(by_alias=True) for item in turn.evidence]}
         answers: list[dict] = []
+        started = time.perf_counter()
         for character in turn.speakers:
             if len(turn.speakers) > 1:
                 yield {"type": "speaker", "characterId": character["id"], "name": character["name"]}
@@ -216,6 +220,7 @@ def chat_stream(
                     yield {"type": "delta", "text": reply[len(sent):]}
                     sent = reply
             answers.append(_parse_answer(raw))
+        turn.trace.append(_answer_step(llm, started))
         response, replies = _save(db, turn, answers)
     except (InvalidChatRequest, UpstreamFailure, ExternalServiceError) as exc:
         db.rollback()
@@ -244,6 +249,19 @@ def get_messages(db: Session, session_id: str) -> MessagesResponse:
     )
 
 
+def _model(llm: LlmPort) -> str:
+    return getattr(llm, "model", "") or "LLM"
+
+
+def _ms(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
+
+
+def _answer_step(llm: LlmPort, started: float) -> dict:
+    """검색 로그 끝에 붙는 Qwen 답변 생성 단계. 키·주소는 넣지 않고 모델 이름과 시간만 남긴다."""
+    return {"step": "answer", "detail": f"{_model(llm)} · 답변 생성", "ms": _ms(started)}
+
+
 def _prepare(db: Session, request: ChatRequest, books: list[dict], search: SearchPort, llm: LlmPort) -> Turn:
     """답변 생성 전 단계(범위·인물 검증 → 세션 결정 → 검색 1번)를 하고 질문 한 번의 재료를 돌려준다."""
     book = next((item for item in books if item["id"] == request.book_id), None)
@@ -262,12 +280,14 @@ def _prepare(db: Session, request: ChatRequest, books: list[dict], search: Searc
 
     try:
         if request.rag_enabled:
+            started = time.perf_counter()
             query = llm.complete(
                 [{"role": "system", "content": QUERY_PROMPT}, {"role": "user", "content": request.question}]
             ).strip() or request.question
+            qwen_step = {"step": "qwen", "detail": f"{_model(llm)} · 검색어 생성", "ms": _ms(started)}
             # 한국어 질문과 영어 검색어를 함께 보낸다. 원문이 영어라서 두 결과를 합친다.
             found = search.search([request.question, query], book["id"], chapters, request.deep)
-            trace = [{"step": "query", "detail": f"영어 검색어: {query}"}, *found.get("trace", [])]
+            trace = [qwen_step, {"step": "query", "detail": f"영어 검색어: {query}"}, *found.get("trace", [])]
             evidence = _build_evidence(found.get("results", []), chapters, titles)
         else:
             trace = [{"step": "rag", "detail": "off"}]
