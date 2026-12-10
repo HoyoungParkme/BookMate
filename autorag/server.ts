@@ -55,6 +55,9 @@ function writeConfig(): void {
 			baseUrl,
 			apiKeyEnv: "OPENAI_API_KEY",
 		},
+		// 판단 모델(Jev) 대신 같은 채팅 모델이 판단하게 한다. 별도 키가 필요 없다.
+		jev: { backend: "sllm", sllm: { model: { provider: "bookmate", id: env("AGENT_MODEL", env("CHAT_MODEL")) } } },
+		queryDecomposition: { model: { provider: "bookmate", id: env("AGENT_MODEL", env("CHAT_MODEL")) } },
 		minSync: {
 			enabled: true,
 			autoInstall: true,
@@ -74,10 +77,14 @@ let books = buildChapterSets();
 writeConfig();
 const config = resolveConfig({ flags: {} });
 const resolved = await resolveAgentModel(config);
+const baseOptions = buildAgentOptions(config);
+// 판단(sLLM)·질문 나누기 모델도 같은 채팅 모델을 쓴다. 라이브러리 MCP 서버의 연결 방식과 같다.
+const sameModel = { model: resolved.model, ...(resolved.apiKey === undefined ? {} : { apiKey: resolved.apiKey }) };
 const agent = new AutoRAGAgent({
-	...buildAgentOptions(config),
-	model: resolved.model,
-	...(resolved.apiKey === undefined ? {} : { apiKey: resolved.apiKey }),
+	...baseOptions,
+	...sameModel,
+	queryDecomposition: sameModel,
+	jev: { ...baseOptions.jev, sllm: sameModel },
 });
 let ready = false;
 let indexError = "";
@@ -133,9 +140,22 @@ async function search(body: SearchBody) {
 	if (body.mode === "deep") {
 		const query = body.queries[body.queries.length - 1] ?? "";
 		let final: Awaited<ReturnType<typeof agent.searchDocuments>> | undefined;
-		for await (const event of agent.searchDocumentsStream(query, { scope })) {
-			if (event.type === "progress") trace.push({ step: "agent", detail: event.text, ms: elapsed() });
-			if (event.type === "complete") final = event.response;
+		// Agent 탐색은 오래 걸릴 수 있어 제한 시간을 둔다. 넘기면 빠른 검색으로 넘어간다.
+		const limit = AbortSignal.timeout(Number(env("DEEP_TIMEOUT_MS", "90000")));
+		try {
+			for await (const event of agent.searchDocumentsStream(query, { scope, signal: limit })) {
+				if (event.type === "progress") {
+					// 진행 문장이 한 단어씩 늘어나며 오므로, 이어지는 문장은 마지막 줄을 갈아 끼운다.
+					const last = trace[trace.length - 1];
+					if (last?.step === "agent" && event.text.startsWith(String(last.detail))) trace.pop();
+					else if (last?.step === "agent") console.log(`[AutoRAG Agent] ${last.detail}`);
+					trace.push({ step: "agent", detail: event.text, ms: elapsed() });
+				}
+				if (event.type === "complete") final = event.response;
+			}
+		} catch (error) {
+			console.error("deep search stopped:", String(error).slice(0, 300));
+			trace.push({ step: "agent", detail: `Agent 탐색 중단: ${limit.aborted ? "제한 시간 초과" : String(error).slice(0, 120)}`, ms: elapsed() });
 		}
 		const all = final?.results ?? [];
 		const kept = all.filter((r) => inScope(r.source));

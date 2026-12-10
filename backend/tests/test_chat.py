@@ -28,7 +28,7 @@ class FakeSearch:
     def search(self, queries, book_id, chapters, deep):
         if self.fail:
             raise ExternalServiceError("검색 실패")
-        self.calls.append((queries, book_id, chapters))
+        self.calls.append((queries[-1], book_id, chapters))
         return {
             "mode": "retrieve",
             "results": [
@@ -96,7 +96,7 @@ def test_chat_filters_evidence_and_persists_two_messages(ctx):
     assert set(data) == {"sessionId", "reply", "interpretation", "evidence", "trace", "status"}
     assert data["status"] == "answered"
     assert search.calls == [("dreamer meets Nastenka", "white-nights", [1, 2])]
-    assert data["trace"][0] == {"step": "query", "detail": "dreamer meets Nastenka"}
+    assert data["trace"][0] == {"step": "query", "detail": "영어 검색어: dreamer meets Nastenka"}
     assert data["trace"][1]["step"] == "retrieve"
 
     assert [item["chapter"] for item in data["evidence"]] == [1]  # 3장·장 없음은 걸러진다
