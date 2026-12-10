@@ -102,15 +102,17 @@ export default function ChatThread(props: Props) {
 
       {pending && (
         <div className="reply reply-pending" role="status" aria-live="polite">
-          <span className="pending-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <p>
-            {ragEnabled ? `${josa(characterName, "이", "가")} 읽은 대목을 떠올리는 중` : `${josa(characterName, "이", "가")} 답을 고르는 중`}
-            <span className="pending-time">{elapsed}초</span>
-          </p>
+          <div className="pending-head">
+            <span className="pending-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <p>
+              {ragEnabled ? `${josa(characterName, "이", "가")} 읽은 대목을 떠올리는 중` : `${josa(characterName, "이", "가")} 답을 고르는 중`}
+              <span className="pending-time">{elapsed}초</span>
+            </p>
+          </div>
           {ragEnabled && (
             // 검색 결과(trace)는 끝나야 한꺼번에 오므로, 기다리는 동안은 시간으로 단계를 보여 준다.
             <ol className="pending-steps">
