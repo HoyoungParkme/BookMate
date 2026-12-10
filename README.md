@@ -65,7 +65,13 @@ AutoRAG(`@autorag/librarian` 2.x)를 서비스 실행 중에 질문마다 호출
 | 파일 | 하는 일 |
 |---|---|
 | `autorag/server.ts` | 장별 원문 색인, 혼합 검색(단어 일치 + 뜻 유사), `scope` 옵션으로 고른 장만 검색, "깊이 찾기"에서 `AutoRAGAgent.searchDocumentsStream` 실행 |
-| `backend/app/domains/chat/adapters/autorag.py` | 서버가 AutoRAG 서비스(포트 8787)를 부르는 곳. 고른 장 밖의 결과가 오면 한 번 더 걸러 냄 |
+| `backend/app/domains/chat/adapters/autorag.py` | 서버가 AutoRAG 서비스(포트 8787)를 HTTP로 부르는 곳 |
+| `backend/app/domains/chat/service.py` `_build_evidence` | 고른 장 밖의 결과가 오면 한 번 더 걸러 냄(스포일러 이중 방어). 관계 카드 근거는 카드 안의 원문 문단 번호로 이어 줌 |
+
+| 모드 | 부르는 것 |
+|---|---|
+| 깊이 찾기 (기본으로 켜짐) | `AutoRAGAgent.searchDocumentsStream`: Agent가 질문을 나누고 여러 번 검색하며 원문을 읽어 확인. 첫 답(preliminary)에 범위 안 근거가 있으면 바로 돌려주고, 90초 안에 못 찾으면 빠른 검색으로 넘어감 |
+| 빠른 검색 (끄면) | `AutoRAGAgent.retrieve`: 한국어 질문·영어 검색어로 각각 검색만 하고 순위를 합침. LLM은 부르지 않음 |
 | `backend/app/domains/chat/service.py` | 질문 흐름 전체: 검색어 만들기 → 검색(빠른 검색/깊이 찾기) → 답변 생성 → 대화 저장 |
 
 | 쓰임새 | 설명 |
