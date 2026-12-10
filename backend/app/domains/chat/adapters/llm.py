@@ -12,6 +12,7 @@ class OpenAiLlm:
         # base_url 이 비면 SDK 기본 주소를 쓴다. Qwen 전환은 환경변수만 바꾸면 된다.
         self._client = OpenAI(api_key=api_key, base_url=base_url or None, timeout=120.0)
         self._model = model
+        self.model = model  # 검색 로그에 어떤 Qwen 모델을 불렀는지 남기려고 공개한다
         self._extra = {"extra_body": json.loads(extra_body)} if extra_body else {}
 
     def complete(self, messages: list[dict], json_mode: bool = False, temperature: float = 0.0) -> str:
