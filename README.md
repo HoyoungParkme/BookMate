@@ -49,7 +49,7 @@ flowchart LR
 
 | 이름 | 용도 | 호출 위치 |
 |---|---|---|
-| Qwen 채팅 모델 (`CHAT_MODEL`) | 인물 관점 한국어 답변 생성 | `backend` 대화 API |
+| Qwen 채팅 모델 (`CHAT_MODEL`) | 인물 관점 한국어 답변 생성. 개발 중에는 OpenAI 키로 먼저 연결하고 제출 전 Qwen으로 전환 | `backend` 대화 API |
 | `text-embedding-v4` | 원문 의미 검색용 임베딩 | AutoRAG 색인 |
 | AutoRAG Agent 2.0 (`@autorag/librarian`) | 질문마다 읽은 범위의 원문 근거 검색 | `backend` 대화 API → `autorag` 컨테이너 |
 
@@ -70,8 +70,17 @@ docker compose up --build
 | `corpus/` | 장별 원문(Project Gutenberg 영어 공개 번역) |
 | `eval/` | 평가 질문과 결과 |
 
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [docs/PLAN.md](docs/PLAN.md) | 일정, 범위, 결정 사항, 제출 체크리스트 |
+| [docs/PRD.md](docs/PRD.md) | 문제, 대상, 기능, 성공 기준 |
+| [docs/RFP.md](docs/RFP.md) | 기술·데이터 요구사항, API 명세 |
+
 ## 변경 이력
 
 | 날짜 | 변경 내용 | 사유 | 영향 범위 |
 |---|---|---|---|
 | 2026-12-10 | 저장소 생성, 기획 정리 | 해커톤 시작 | 전체 |
+| 2026-12-10 | 계획·PRD·RFP 문서 추가 | 팀 공유 | docs |
