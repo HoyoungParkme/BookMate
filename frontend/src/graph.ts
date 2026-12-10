@@ -1,3 +1,4 @@
+import notesFromUnderground from "./data/notes-from-underground-graph.json";
 import whiteNights from "./data/white-nights-graph.json";
 
 /** [장, 문단] */
@@ -55,7 +56,10 @@ export interface GraphView {
 
 const PALETTE = ["#a4432a", "#2d4a63", "#8a5a12", "#3d6b4f", "#6a3f6e", "#5b6470", "#9a6b3c", "#41656b", "#7d4b3a", "#4f5d2f"];
 
-const GRAPHS: Record<string, RawGraph> = { "white-nights": whiteNights as RawGraph };
+const GRAPHS: Record<string, RawGraph> = {
+  "white-nights": whiteNights as RawGraph,
+  "notes-from-underground": notesFromUnderground as RawGraph,
+};
 
 export function hasGraph(bookId: string): boolean {
   return bookId in GRAPHS;
