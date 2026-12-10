@@ -12,6 +12,8 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 interface Props {
   items: ThreadItem[];
   characterName: string;
+  /** 답한 인물의 이름·색. speaker 가 없으면 첫 대화 상대 */
+  who: (characterId?: string) => { name: string; color: string };
   pending: boolean;
   elapsed: number;
   ragEnabled: boolean;
@@ -84,7 +86,8 @@ export default function ChatThread(props: Props) {
                 id={item.id}
                 data={item.data}
                 streaming={item.streaming === true}
-                characterName={characterName}
+                speaker={props.who(item.speaker)}
+                followUp={item.followUp === true}
                 active={props.activeReplyId === item.id}
                 focused={props.activeReplyId === item.id ? props.focusedEvidence : null}
                 onShowEvidence={props.onShowEvidence}
@@ -115,22 +118,29 @@ interface ReplyProps {
   id: number;
   data: ChatResponse;
   streaming: boolean;
-  characterName: string;
+  speaker: { name: string; color: string };
+  followUp: boolean;
   active: boolean;
   focused: number | null;
   onShowEvidence: (replyId: number, index: number | null) => void;
 }
 
-function Reply({ id, data, streaming, characterName, active, focused, onShowEvidence }: ReplyProps) {
+function Reply({ id, data, streaming, speaker, followUp, active, focused, onShowEvidence }: ReplyProps) {
   const evidence = data.evidence ?? [];
   const status = STATUS[data.status] ?? STATUS.answered;
   const tone = evidence.length === 0 && data.status === "answered" ? STATUS.insufficient_evidence : status;
   const { query, ms } = traceSummary(data.trace ?? []);
 
   return (
-    <article className={`reply${active ? " is-active" : ""}`} aria-label={`${characterName}의 답변`}>
+    <article
+      className={`reply${active ? " is-active" : ""}${followUp ? " is-follow" : ""}`}
+      aria-label={`${speaker.name}의 답변`}
+    >
       <header className="reply-head">
-        <span className="reply-name">{characterName}</span>
+        <span className="reply-avatar" style={{ background: speaker.color }} aria-hidden="true">
+          {speaker.name.slice(0, 1)}
+        </span>
+        <span className="reply-name">{speaker.name}</span>
         {!streaming && <span className={`pill pill-${tone.tone}`}>{tone.label}</span>}
       </header>
       <p className="reply-text">
@@ -145,7 +155,8 @@ function Reply({ id, data, streaming, characterName, active, focused, onShowEvid
         </div>
       )}
 
-      {evidence.length > 0 && (
+      {/* 단체 대화의 두 번째 이후 말풍선은 근거·검색 정보를 첫 말풍선과 공유하므로 다시 보이지 않는다. */}
+      {!followUp && evidence.length > 0 && (
         <div className="cite-list" aria-label="원문 근거">
           {evidence.map((ev, i) => (
             <button
@@ -160,18 +171,20 @@ function Reply({ id, data, streaming, characterName, active, focused, onShowEvid
         </div>
       )}
 
-      <footer className="reply-foot">
-        {query && (
-          <span>
-            검색어 <q lang="en">{query}</q>
-          </span>
-        )}
-        <span>근거 {evidence.length}개</span>
-        {ms > 0 && <span>{formatMs(ms)}</span>}
-        <button type="button" className="btn-link" onClick={() => onShowEvidence(id, null)}>
-          검색 과정 보기
-        </button>
-      </footer>
+      {!followUp && (
+        <footer className="reply-foot">
+          {query && (
+            <span>
+              검색어 <q lang="en">{query}</q>
+            </span>
+          )}
+          <span>근거 {evidence.length}개</span>
+          {ms > 0 && <span>{formatMs(ms)}</span>}
+          <button type="button" className="btn-link" onClick={() => onShowEvidence(id, null)}>
+            검색 과정 보기
+          </button>
+        </footer>
+      )}
     </article>
   );
 }

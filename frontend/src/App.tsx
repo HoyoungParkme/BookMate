@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchBooks, sendChatStream } from "./api";
 import { bookLook, josa } from "./content";
-import type { Book, SourceTarget, ThreadItem } from "./types";
+import type { Book, Character, ChatResponse, SourceTarget, ThreadItem } from "./types";
 import Sidebar from "./components/Sidebar";
 import LibraryPanel from "./components/LibraryPanel";
 import SourceViewer from "./components/SourceViewer";
@@ -35,11 +35,16 @@ export default function App() {
   const [source, setSource] = useState<SourceTarget | null>(null);
   const [view, setView] = useState<View>("chat");
   const [graphSel, setGraphSel] = useState<GraphSelection>(null);
+  // 대화 상대(book.json 인물 id). 비어 있으면 책의 첫 인물. graphPick 은 관계도에서 고르는 중인 인물(관계도 id).
+  const [partnerIds, setPartnerIds] = useState<string[]>([]);
+  const [graphPick, setGraphPick] = useState<string[]>([]);
   // 범위가 바뀌면 세션을 새로 시작한다. 늦게 도착한 이전 세션 응답은 epoch 비교로 버린다.
   const sessionId = useRef<string | undefined>(undefined);
   const epoch = useRef(0);
   // 답이 흘러나오는 동안 새 질문이 겹쳐 들어가지 않게 막는다.
   const busy = useRef(false);
+  // 진행 중인 답변 요청. 범위·상대를 바꾸면 끊어서 검색 순서를 비운다.
+  const inflight = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   function loadBooks() {
@@ -65,8 +70,6 @@ export default function App() {
   }, [pending]);
 
   const book = books.find((b) => b.id === bookId) ?? null;
-  const character = book?.characters[0];
-  const characterName = character?.name ?? "인물";
   const chapters = book?.chapters ?? [];
   // 원문 보기가 이 배열을 effect 의존성으로 쓰므로 범위가 바뀔 때만 새로 만든다.
   const selected = useMemo(
@@ -81,6 +84,44 @@ export default function App() {
     [book, readTo],
   );
   const graphAvailable = book ? hasGraph(book.id) : false;
+
+  // 고른 장까지 등장한 인물만 대화 상대가 될 수 있다.
+  const readable = (c: Character) => readTo == null || (c.firstChapter ?? 1) <= readTo;
+  const graphIdOf = (c: Character) => c.graphId ?? c.id;
+  // 고른 순서대로 답한다.
+  const chosen = partnerIds
+    .map((id) => book?.characters.find((c) => c.id === id))
+    .filter((c): c is Character => c != null && readable(c));
+  const partners = chosen.length > 0 ? chosen : (book?.characters.slice(0, 1) ?? []);
+  const character = partners[0];
+  /** 인물의 화면 이름·색. 관계도가 있으면 그 시점에 독자가 아는 이름과 관계도 색을 쓴다. */
+  function who(characterId?: string) {
+    const c = book?.characters.find((x) => x.id === characterId) ?? character;
+    const person = c ? graph?.byId[graphIdOf(c)] : undefined;
+    return { name: person?.name ?? c?.name ?? "인물", color: person?.color ?? look.cover };
+  }
+  const characterName = partners.map((c) => who(c.id).name).join(", ") || "인물";
+  const pickable = (personId: string) =>
+    (book?.characters ?? []).some((c) => graphIdOf(c) === personId && readable(c));
+  const picked = graphPick.filter((id) => graph?.byId[id] && pickable(id));
+
+  function togglePick(personId: string) {
+    setGraphPick((cur) =>
+      cur.includes(personId) ? cur.filter((id) => id !== personId) : cur.length >= 4 ? cur : [...cur, personId],
+    );
+  }
+
+  /** 관계도에서 고른 인물들과 새 대화를 시작한다. */
+  function talkWithPicked() {
+    const ids = picked
+      .map((personId) => book?.characters.find((c) => graphIdOf(c) === personId)?.id)
+      .filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return;
+    setPartnerIds(ids);
+    setView("chat");
+    const names = ids.map((id) => who(id).name).join(", ");
+    resetConversation(`${josa(names, "과", "와")} 새 대화를 시작했어요`);
+  }
   // 관계도 데이터가 없는 책으로 바꾸면 질문하기 화면으로 돌아간다.
   const activeView: View = graphAvailable ? view : "chat";
 
@@ -108,6 +149,9 @@ export default function App() {
 
   function resetConversation(notice?: string) {
     epoch.current += 1;
+    inflight.current?.abort();
+    inflight.current = null;
+    busy.current = false;
     sessionId.current = undefined;
     setPending(false);
     setActiveReplyId(null);
@@ -121,6 +165,8 @@ export default function App() {
     setBookId(id);
     setReadTo(null);
     setGraphSel(null);
+    setPartnerIds([]);
+    setGraphPick([]);
     resetConversation();
   }
 
@@ -144,16 +190,29 @@ export default function App() {
     if (!book || !character || !q || pending || busy.current || selected.length === 0) return;
     busy.current = true;
     const myEpoch = epoch.current;
+    const ctrl = new AbortController();
+    inflight.current = ctrl;
     setQuestion("");
     setThread((t) => [...t, { kind: "user", id: nextId++, text: q }]);
     setPending(true);
-    const replyId = nextId++;
+    // 이번 차례의 말풍선 id. 단체 대화면 인물마다 하나씩(speaker 이벤트) 늘어난다.
+    const ids: number[] = [];
+    let speakers = 0;
+    let base: ChatResponse | null = null;
+    const open = (speaker: string) => {
+      if (!base) return;
+      const id = nextId++;
+      const item: ThreadItem = { kind: "reply", id, question: q, data: base, streaming: true, speaker, followUp: ids.length > 0 };
+      ids.push(id);
+      setThread((t) => [...t, item]);
+      return id;
+    };
     try {
       // 검색 기록·근거가 먼저 오고(trace), 답은 글자가 오는 대로 붙인다(delta).
       await sendChatStream(
         {
           bookId: book.id,
-          characterId: character.id,
+          characterIds: partners.map((c) => c.id),
           chapters: selected,
           question: q,
           sessionId: sessionId.current,
@@ -163,35 +222,57 @@ export default function App() {
         (event) => {
           if (myEpoch !== epoch.current) return;
           if (event.type === "trace") {
-            const data = { sessionId: "", reply: "", interpretation: "", status: "answered" as const, evidence: event.evidence, trace: event.trace };
-            setThread((t) => [...t, { kind: "reply", id: replyId, question: q, data, streaming: true }]);
-            setActiveReplyId(replyId);
+            base = { sessionId: "", reply: "", interpretation: "", status: "answered", evidence: event.evidence, trace: event.trace };
+            setActiveReplyId(open(partners[0].id) ?? null);
             setFocusedEvidence(null);
             setPending(false);
+          } else if (event.type === "speaker") {
+            // 첫 speaker 는 trace 때 열어 둔 말풍선을 쓰고, 다음 인물부터 새 말풍선을 연다.
+            if (speakers++ === 0) {
+              const first = ids[0];
+              setThread((t) =>
+                t.map((item) => (item.kind === "reply" && item.id === first ? { ...item, speaker: event.characterId } : item)),
+              );
+            } else {
+              open(event.characterId);
+            }
           } else if (event.type === "delta") {
+            const current = ids[ids.length - 1];
             setThread((t) =>
               t.map((item) =>
-                item.kind === "reply" && item.id === replyId
+                item.kind === "reply" && item.id === current
                   ? { ...item, data: { ...item.data, reply: item.data.reply + event.text } }
                   : item,
               ),
             );
           } else if (event.type === "done") {
-            const { type: _type, ...data } = event;
+            const { type: _type, replies, ...data } = event;
             sessionId.current = data.sessionId;
-            setThread((t) => t.map((item) => (item.id === replyId ? { kind: "reply", id: replyId, question: q, data } : item)));
+            setThread((t) =>
+              t.map((item) => {
+                const i = ids.indexOf(item.id);
+                const r = replies?.[i];
+                if (item.kind !== "reply" || i < 0) return item;
+                const reply = r ? { reply: r.reply, interpretation: r.interpretation, status: r.status } : {};
+                return { ...item, streaming: false, data: { ...data, ...reply } };
+              }),
+            );
           }
         },
+        ctrl.signal,
       );
     } catch (e) {
-      if (myEpoch !== epoch.current) return;
+      if (myEpoch !== epoch.current || ctrl.signal.aborted) return;
       setThread((t) => [
-        ...t.filter((item) => item.id !== replyId),
+        ...t.filter((item) => !ids.includes(item.id)),
         { kind: "error", id: nextId++, question: q, text: (e as Error).message },
       ]);
     } finally {
       if (myEpoch === epoch.current) setPending(false);
-      busy.current = false;
+      if (inflight.current === ctrl) {
+        inflight.current = null;
+        busy.current = false;
+      }
     }
   }
 
@@ -210,9 +291,11 @@ export default function App() {
         <p className="tagline">읽은 곳까지만, 원문 문장으로 답합니다</p>
         {book && character && (
           <p className="partner">
-            <span className="partner-avatar" style={{ background: look.cover }} aria-hidden="true">
-              {characterName.slice(0, 1)}
-            </span>
+            {partners.map((c) => (
+              <span key={c.id} className="partner-avatar" style={{ background: who(c.id).color }} aria-hidden="true">
+                {who(c.id).name.slice(0, 1)}
+              </span>
+            ))}
             『{book.title}』의 {characterName}
           </p>
         )}
@@ -260,7 +343,13 @@ export default function App() {
               인물 관계도{graph && <span className="tab-num">{graph.people.length}명</span>}
             </button>
           )}
-          {readTo != null && <span className="scope-chip">{readToTitle}까지</span>}
+          <span className="scope-chip" title="AutoRAG가 이 범위의 원문에서만 근거를 찾습니다">
+            {readTo == null
+              ? "AutoRAG 검색 범위: 아직 고르지 않음"
+              : `AutoRAG 검색 범위: ${chapters[0]?.title}~${readToTitle} · ${chapters
+                  .filter((c) => c.id <= readTo)
+                  .reduce((sum, c) => sum + c.paragraphs, 0)}문단`}
+          </span>
           <button type="button" className="panel-toggle" onClick={() => setPanelOpen(true)}>
             {activeView === "chat" ? (
               <>
@@ -290,6 +379,10 @@ export default function App() {
                 graph={graph}
                 selection={graphSel}
                 onSelect={selectInGraph}
+                picked={picked}
+                canPick={pickable}
+                onTogglePick={togglePick}
+                onTalk={talkWithPicked}
               />
             </div>
           ) : (
@@ -308,6 +401,7 @@ export default function App() {
           <ChatThread
             items={thread}
             characterName={characterName}
+            who={who}
             pending={pending}
             elapsed={elapsed}
             ragEnabled={ragEnabled}

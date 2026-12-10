@@ -3,12 +3,13 @@ import json
 import re
 import uuid
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from app.domains.chat import crud
-from app.domains.chat.models import ChatSession
+from app.domains.chat.models import ChatSession, Message
 from app.domains.chat.ports import ExternalServiceError, IndexPort, LlmPort, SearchPort
 from app.domains.chat.schemas import (
     ChapterResponse,
@@ -20,6 +21,7 @@ from app.domains.chat.schemas import (
     MessagesResponse,
     Paragraph,
     RefreshResponse,
+    SpeakerReply,
 )
 
 MAX_EVIDENCE = 6
@@ -39,14 +41,8 @@ QUERY_PROMPT = (
     "Output only the query, no quotes, at most 12 words."
 )
 
-# 인물 id → 말투·성격. 없는 id 는 DEFAULT_PERSONA 를 쓴다.
-PERSONAS = {
-    "dreamer": "말투는 따뜻하고 몽상적이며, 스스로를 조금 낮추는 수줍은 어조입니다.",
-    "underground-man": (
-        "말투는 씁쓸하고 빈정거리며, 지적이지만 자기 말을 스스로 뒤집는 모순투성이입니다. "
-        '"~소", "~오"로 끝나는 격식체를 쓰고, 이따금 독자를 "여러분"이라고 부릅니다.'
-    ),
-}
+# 인물의 말투·성격은 book.json characters[].persona 에 둔다. 없으면 DEFAULT_PERSONA 를 쓴다.
+MAX_SPEAKERS = 4
 DEFAULT_PERSONA = "작품 속 인물답게, 주어진 대목에서 드러나는 성격과 말투로 말합니다."
 
 SYSTEM_PROMPT = """당신은 도스토옙스키의 『{book_title}』 속 인물 '{character_name}'입니다.
@@ -66,6 +62,29 @@ SYSTEM_PROMPT = """당신은 도스토옙스키의 『{book_title}』 속 인물
   "evidenceIds": ["답의 근거로 쓴 문단 번호, 예: WN-02-013"],
   "status": "answered | insufficient_evidence | out_of_scope 중 하나"
 }}"""
+
+# 여러 인물을 고르면 SYSTEM_PROMPT 뒤에 붙는다.
+GROUP_PROMPT = """
+
+[단체 대화]
+- 지금은 독자와 {others}이(가) 함께 있는 단체 대화입니다. 당신은 '{character_name}'로서만 말합니다.
+- 대화 기록의 "이름: 말"은 누가 한 말인지 표시한 것입니다. reply 에는 이름표를 붙이지 마세요.
+- 방금 다른 인물이 한 말이 있으면 그 말에 자연스럽게 반응하며 이어 가세요.
+- reply 는 2~4문장으로 짧게 하고, 선택된 장 밖의 일은 말하지 않습니다."""
+
+
+@dataclass
+class Turn:
+    """질문 한 번의 준비 결과: 세션, 검색 과정·근거, 말할 인물들, 프롬프트 재료."""
+
+    session: ChatSession
+    trace: list[dict]
+    evidence: list[Evidence]
+    book: dict
+    speakers: list[dict]
+    chapter_titles: str
+    history: list[Message]
+    question: str
 
 
 class InvalidChatRequest(Exception):
@@ -148,36 +167,45 @@ def chat(db: Session, request: ChatRequest, books: list[dict], search: SearchPor
         llm: LLM 포트.
 
     Returns:
-        인물의 답, 해석, 근거, 검색 과정, 상태.
+        인물의 답(여럿이면 첫 인물), 해석, 근거, 검색 과정, 상태.
 
     Raises:
         InvalidChatRequest: 작품·인물·장 선택이 잘못됨.
         UpstreamFailure: 검색 또는 모델 호출 실패.
     """
-    session, trace, evidence, messages = _prepare(db, request, books, search, llm)
+    turn = _prepare(db, request, books, search, llm)
+    answers: list[dict] = []
     try:
-        answer = _parse_answer(llm.complete(messages, json_mode=True, temperature=0.7))
+        for character in turn.speakers:
+            raw = llm.complete(_speaker_messages(turn, character, answers), json_mode=True, temperature=0.7)
+            answers.append(_parse_answer(raw))
     except ExternalServiceError as exc:
         db.rollback()
         raise UpstreamFailure(str(exc)) from exc
-    return _save(db, session, request.question, answer, evidence, trace)
+    response, _ = _save(db, turn, answers)
+    return response
 
 
 def chat_stream(
     db: Session, request: ChatRequest, books: list[dict], search: SearchPort, llm: LlmPort
 ) -> Iterator[dict]:
-    """chat() 과 같은 일을 하되 과정을 이벤트로 흘려보낸다: trace → delta 반복 → done. 실패하면 error."""
+    """chat() 과 같은 일을 이벤트로 흘려보낸다: trace → (여럿이면 인물마다 speaker) delta 반복 → done. 실패하면 error."""
     try:
-        session, trace, evidence, messages = _prepare(db, request, books, search, llm)
-        yield {"type": "trace", "trace": trace, "evidence": [item.model_dump(by_alias=True) for item in evidence]}
-        raw, sent = "", ""
-        for piece in llm.stream(messages, json_mode=True, temperature=0.7):
-            raw += piece
-            reply = _partial_reply(raw)
-            if len(reply) > len(sent):
-                yield {"type": "delta", "text": reply[len(sent):]}
-                sent = reply
-        response = _save(db, session, request.question, _parse_answer(raw), evidence, trace)
+        turn = _prepare(db, request, books, search, llm)
+        yield {"type": "trace", "trace": turn.trace, "evidence": [item.model_dump(by_alias=True) for item in turn.evidence]}
+        answers: list[dict] = []
+        for character in turn.speakers:
+            if len(turn.speakers) > 1:
+                yield {"type": "speaker", "characterId": character["id"], "name": character["name"]}
+            raw, sent = "", ""
+            for piece in llm.stream(_speaker_messages(turn, character, answers), json_mode=True, temperature=0.7):
+                raw += piece
+                reply = _partial_reply(raw)
+                if len(reply) > len(sent):
+                    yield {"type": "delta", "text": reply[len(sent):]}
+                    sent = reply
+            answers.append(_parse_answer(raw))
+        response, replies = _save(db, turn, answers)
     except (InvalidChatRequest, UpstreamFailure, ExternalServiceError) as exc:
         db.rollback()
         yield {"type": "error", "detail": str(exc)}
@@ -186,7 +214,11 @@ def chat_stream(
         db.rollback()
         yield {"type": "error", "detail": "답변을 저장하지 못했습니다. 다시 물어봐 주세요."}
         return
-    yield {"type": "done", **response.model_dump(by_alias=True)}
+    yield {
+        "type": "done",
+        **response.model_dump(by_alias=True),
+        "replies": [reply.model_dump(by_alias=True) for reply in replies],
+    }
 
 
 def get_messages(db: Session, session_id: str) -> MessagesResponse:
@@ -201,20 +233,21 @@ def get_messages(db: Session, session_id: str) -> MessagesResponse:
     )
 
 
-def _prepare(
-    db: Session, request: ChatRequest, books: list[dict], search: SearchPort, llm: LlmPort
-) -> tuple[ChatSession, list[dict], list[Evidence], list[dict]]:
-    """답변 생성 전 단계(범위 검증 → 세션 결정 → 검색 → 프롬프트 조립)를 하고 세션·검색 과정·근거·메시지를 돌려준다."""
-    book, character = _find_book_and_character(books, request.book_id, request.character_id)
+def _prepare(db: Session, request: ChatRequest, books: list[dict], search: SearchPort, llm: LlmPort) -> Turn:
+    """답변 생성 전 단계(범위·인물 검증 → 세션 결정 → 검색 1번)를 하고 질문 한 번의 재료를 돌려준다."""
+    book = next((item for item in books if item["id"] == request.book_id), None)
+    if book is None:
+        raise InvalidChatRequest("없는 작품입니다")
     titles = {chapter["id"]: chapter["title"] for chapter in book["chapters"]}
     chapters = sorted(set(request.chapters))
     if not chapters:
         raise InvalidChatRequest("장을 하나 이상 선택해야 합니다")
     if any(chapter not in titles for chapter in chapters):
         raise InvalidChatRequest("작품에 없는 장이 포함되어 있습니다")
+    speakers = _find_speakers(book, request.character_ids, chapters[-1])
 
-    session = _resolve_session(db, request, chapters)
-    history = crud.list_messages(db, session.id, last=HISTORY_MESSAGES)
+    session = _resolve_session(db, request, ",".join(item["id"] for item in speakers), chapters)
+    history = crud.list_messages(db, session.id, last=HISTORY_MESSAGES * len(speakers))
 
     try:
         if request.rag_enabled:
@@ -228,52 +261,94 @@ def _prepare(
         else:
             trace = [{"step": "rag", "detail": "off"}]
             evidence = []
-
-        system = SYSTEM_PROMPT.format(
-            book_title=book["title"],
-            character_name=character["name"],
-            persona=PERSONAS.get(character["id"], DEFAULT_PERSONA),
-            chapter_titles=", ".join(titles[chapter] for chapter in chapters),
-        )
-        messages = [{"role": "system", "content": system}]
-        messages += [
-            {"role": "user" if message.role == "user" else "assistant", "content": message.content}
-            for message in history
-        ]
-        messages.append({"role": "user", "content": _question_with_passages(request.question, evidence)})
     except ExternalServiceError as exc:
         db.rollback()
         raise UpstreamFailure(str(exc)) from exc
-    return session, trace, evidence, messages
-
-
-def _save(
-    db: Session, session: ChatSession, question: str, answer: dict, evidence: list[Evidence], trace: list[dict]
-) -> ChatResponse:
-    """질문과 인물의 답을 저장(commit)하고 응답을 만든다."""
-    crud.add_message(db, session.id, "user", question)
-    crud.add_message(
-        db,
-        session.id,
-        "character",
-        answer["reply"],
-        interpretation=answer["interpretation"],
-        evidence=[item.model_dump(by_alias=True) for item in evidence],
+    return Turn(
+        session=session,
         trace=trace,
-        status=answer["status"],
+        evidence=evidence,
+        book=book,
+        speakers=speakers,
+        chapter_titles=", ".join(titles[chapter] for chapter in chapters),
+        history=history,
+        question=request.question,
     )
-    db.commit()
-    return ChatResponse(session_id=str(session.id), evidence=evidence, trace=trace, **answer)
 
 
-def _find_book_and_character(books: list[dict], book_id: str, character_id: str) -> tuple[dict, dict]:
-    book = next((item for item in books if item["id"] == book_id), None)
-    if book is None:
-        raise InvalidChatRequest("없는 작품입니다")
-    character = next((item for item in book.get("characters", []) if item["id"] == character_id), None)
-    if character is None:
+def _find_speakers(book: dict, character_ids: list[str], last_chapter: int) -> list[dict]:
+    """고른 인물들을 book.json 에서 찾는다. 없거나, 고른 장까지 아직 등장하지 않은 인물이면 InvalidChatRequest."""
+    ids = list(dict.fromkeys(character_ids))
+    if not 1 <= len(ids) <= MAX_SPEAKERS:
+        raise InvalidChatRequest(f"대화 상대는 1~{MAX_SPEAKERS}명이어야 합니다")
+    characters = {item["id"]: item for item in book.get("characters", [])}
+    if any(character_id not in characters for character_id in ids):
         raise InvalidChatRequest("없는 인물입니다")
-    return book, character
+    speakers = [characters[character_id] for character_id in ids]
+    if any(item.get("firstChapter", 1) > last_chapter for item in speakers):
+        raise InvalidChatRequest("고른 장까지 아직 등장하지 않은 인물과는 대화할 수 없습니다")
+    # 이름이 뒤에서야 밝혀지는 인물은 그 장 전까지 그때의 호칭으로 부른다 (예: 1장의 '운하의 아가씨').
+    return [
+        {**item, "name": item.get("earlyNames", {}).get(str(last_chapter), item["name"])} for item in speakers
+    ]
+
+
+def _speaker_messages(turn: Turn, character: dict, answers: list[dict]) -> list[dict]:
+    """한 인물의 프롬프트: 페르소나(+단체 규칙), 이름표 붙은 기록, 근거·질문, 이번 차례에 앞 인물들이 한 말."""
+    group = len(turn.speakers) > 1
+    system = SYSTEM_PROMPT.format(
+        book_title=turn.book["title"],
+        character_name=character["name"],
+        persona=character.get("persona") or DEFAULT_PERSONA,
+        chapter_titles=turn.chapter_titles,
+    )
+    if group:
+        others = ", ".join(item["name"] for item in turn.speakers if item is not character)
+        system += GROUP_PROMPT.format(others=others, character_name=character["name"])
+    messages = [{"role": "system", "content": system}]
+    for message in turn.history:
+        if message.role == "user":
+            messages.append({"role": "user", "content": message.content})
+            continue
+        name = _speaker_name(message) if group else None
+        messages.append({"role": "assistant", "content": f"{name}: {message.content}" if name else message.content})
+    content = _question_with_passages(turn.question, turn.evidence)
+    said = [f"{speaker['name']}: {answer['reply']}" for speaker, answer in zip(turn.speakers, answers)]
+    if said:
+        content += "\n\n[방금 다른 인물들이 한 말]\n" + "\n".join(said)
+    messages.append({"role": "user", "content": content})
+    return messages
+
+
+def _speaker_name(message: Message) -> str | None:
+    """저장된 인물 메시지의 trace 맨 앞 speaker 단계에서 말한 인물 이름을 꺼낸다."""
+    return next((step.get("name") for step in message.trace or [] if step.get("step") == "speaker"), None)
+
+
+def _save(db: Session, turn: Turn, answers: list[dict]) -> tuple[ChatResponse, list[SpeakerReply]]:
+    """질문과 인물별 답을 저장(commit)하고, 첫 인물 기준 응답과 인물별 답 목록을 만든다."""
+    crud.add_message(db, turn.session.id, "user", turn.question)
+    evidence = [item.model_dump(by_alias=True) for item in turn.evidence]
+    for character, answer in zip(turn.speakers, answers):
+        # 테이블을 바꾸지 않으려고 말한 인물은 trace 맨 앞 speaker 단계로 남긴다.
+        speaker = {"step": "speaker", "characterId": character["id"], "name": character["name"]}
+        crud.add_message(
+            db,
+            turn.session.id,
+            "character",
+            answer["reply"],
+            interpretation=answer["interpretation"],
+            evidence=evidence,
+            trace=[speaker, *turn.trace],
+            status=answer["status"],
+        )
+    db.commit()
+    replies = [
+        SpeakerReply(character_id=character["id"], name=character["name"], **answer)
+        for character, answer in zip(turn.speakers, answers)
+    ]
+    response = ChatResponse(session_id=str(turn.session.id), evidence=turn.evidence, trace=turn.trace, **answers[0])
+    return response, replies
 
 
 def _get_session(db: Session, session_id: str | None) -> ChatSession | None:
@@ -283,17 +358,17 @@ def _get_session(db: Session, session_id: str | None) -> ChatSession | None:
         return None
 
 
-def _resolve_session(db: Session, request: ChatRequest, chapters: list[int]) -> ChatSession:
-    """세션은 장 선택에 묶인다. 세션이 없거나 작품·인물·장 선택이 달라졌으면 새로 만든다."""
+def _resolve_session(db: Session, request: ChatRequest, character_key: str, chapters: list[int]) -> ChatSession:
+    """세션은 장·대화 상대 선택에 묶인다. 세션이 없거나 작품·인물(쉼표로 이은 id)·장이 달라졌으면 새로 만든다."""
     session = _get_session(db, request.session_id)
     if (
         session is not None
         and session.book_id == request.book_id
-        and session.character_id == request.character_id
+        and session.character_id == character_key
         and sorted(set(session.chapters)) == chapters
     ):
         return session
-    return crud.create_session(db, request.book_id, request.character_id, chapters)
+    return crud.create_session(db, request.book_id, character_key, chapters)
 
 
 def _build_evidence(results: list[dict], chapters: list[int], titles: dict[int, str]) -> list[Evidence]:

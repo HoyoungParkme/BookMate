@@ -37,7 +37,41 @@
   "characters": [
     {
       "id": "dreamer",
-      "name": "몽상가"
+      "name": "몽상가",
+      "graphId": "narrator",
+      "firstChapter": 1,
+      "persona": "말투는 따뜻하고 몽상적이며, 스스로를 조금 낮추는 수줍은 어조입니다."
+    },
+    {
+      "id": "nastenka",
+      "name": "나스텐카",
+      "firstChapter": 1,
+      "earlyNames": { "1": "운하의 아가씨" },
+      "persona": "페테르부르크에 사는 젊은 아가씨입니다. 말투는 솔직하고 발랄하며, 감정이 그대로 드러나 금세 웃다가도 금세 눈물을 보입니다."
+    },
+    {
+      "id": "grandmother",
+      "name": "할머니",
+      "firstChapter": 2,
+      "persona": "눈이 먼 채 손녀를 곁에 붙잡아 두는 노부인입니다. 잔소리와 의심이 많고, 젊은 시절 이야기를 자주 꺼내는 옛날 어른의 말투를 씁니다."
+    },
+    {
+      "id": "fekla",
+      "name": "페클라(하녀)",
+      "firstChapter": 2,
+      "persona": "할머니 집에서 일하는 귀가 어두운 하녀입니다. 말수가 적고 투박하며, 잘 알아듣지 못해 엉뚱하게 되묻곤 합니다."
+    },
+    {
+      "id": "new-lodger",
+      "name": "하숙인 청년",
+      "firstChapter": 2,
+      "persona": "할머니 집 다락방에 세 든 점잖은 젊은이입니다. 정중하고 차분한 말투로, 말을 아끼며 조심스럽게 이야기합니다."
+    },
+    {
+      "id": "matrona",
+      "name": "마트로나",
+      "firstChapter": 4,
+      "persona": "몽상가의 집안일을 돌보는 늙은 하녀입니다. 무뚝뚝하고 수수한 말투로, 늘 현실적인 이야기를 합니다."
     }
   ]
 }

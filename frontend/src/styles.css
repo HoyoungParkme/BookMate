@@ -847,3 +847,13 @@ body {
     gap: 8px;
   }
 }
+
+/* ---- 단체 대화 (#27): 대화 상대 고르기, 인물별 말풍선 ---- */
+.talk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 13.5px; color: var(--text-muted); }
+.pick-toggle { float: right; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--text-sub); }
+.pick-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.person.is-picked { border-color: var(--accent); }
+.node.is-picked .node-ring { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 3; }
+.partner-avatar + .partner-avatar { margin-left: -14px; box-shadow: 0 0 0 2px var(--surface); }
+.reply-avatar { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; }
+.reply.is-follow { margin-top: -6px; }
