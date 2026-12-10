@@ -1,0 +1,1012 @@
+{
+ "bookId": "notes-from-underground",
+ "characters": [
+  {
+   "id": "underground-man",
+   "nameEn": "Underground Man",
+   "first": [
+    1,
+    1
+   ],
+   "names": [
+    {
+     "label": "지하생활자",
+     "from": [
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "readers",
+   "nameEn": "Gentlemen (Readers)",
+   "first": [
+    1,
+    2
+   ],
+   "names": [
+    {
+     "label": "신사 여러분(독자)",
+     "from": [
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "id": "officer",
+   "nameEn": "Officer",
+   "first": [
+    12,
+    12
+   ],
+   "names": [
+    {
+     "label": "장교",
+     "from": [
+      12,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "id": "anton-antonitch",
+   "nameEn": "Anton Antonitch",
+   "first": [
+    12,
+    27
+   ],
+   "names": [
+    {
+     "label": "안톤 안토니치(상관)",
+     "from": [
+      12,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "id": "simonov",
+   "nameEn": "Simonov",
+   "first": [
+    13,
+    5
+   ],
+   "names": [
+    {
+     "label": "시모노프",
+     "from": [
+      13,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "zverkov",
+   "nameEn": "Zverkov",
+   "first": [
+    14,
+    2
+   ],
+   "names": [
+    {
+     "label": "즈베르코프",
+     "from": [
+      14,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ferfitchkin",
+   "nameEn": "Ferfitchkin",
+   "first": [
+    14,
+    3
+   ],
+   "names": [
+    {
+     "label": "페르피치킨",
+     "from": [
+      14,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trudolyubov",
+   "nameEn": "Trudolyubov",
+   "first": [
+    14,
+    3
+   ],
+   "names": [
+    {
+     "label": "트루돌류보프",
+     "from": [
+      14,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "apollon",
+   "nameEn": "Apollon",
+   "first": [
+    14,
+    36
+   ],
+   "names": [
+    {
+     "label": "아폴론(하인)",
+     "from": [
+      14,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "id": "liza",
+   "nameEn": "Liza",
+   "first": [
+    16,
+    23
+   ],
+   "names": [
+    {
+     "label": "젊은 여자",
+     "from": [
+      16,
+      23
+     ]
+    },
+    {
+     "label": "리자",
+     "from": [
+      17,
+      7
+     ]
+    }
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "마흔 살 퇴직 관리라고 소개함",
+   "at": [
+    1,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "심술궂다는 말이 거짓이었다고 고백",
+   "at": [
+    1,
+    5
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "유산 받고 퇴직해 구석방에 삶",
+   "at": [
+    1,
+    7
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "지나친 의식은 병이라고 선언",
+   "at": [
+    2,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "절망 속 쾌감을 모른다고 비꼼",
+   "at": [
+    3,
+    3
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "뺨 맞은 적 없다고 부인",
+   "at": [
+    3,
+    3
+   ]
+  },
+  {
+   "source": "readers",
+   "target": "underground-man",
+   "label": "치통에서도 쾌감을 찾겠다고 비웃음",
+   "at": [
+    4,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "치통의 신음에도 쾌감이 있다고 답함",
+   "at": [
+    4,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "자존심에 대해 묻다",
+   "at": [
+    5,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "지루함으로 연기를 하다",
+   "at": [
+    5,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "게으름과 미식가 꿈",
+   "at": [
+    6,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "이익 중심 주장에 질문",
+   "at": [
+    7,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "통계적 이익 목록 거부",
+   "at": [
+    7,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "완전 합리 사회 반란 경고",
+   "at": [
+    7,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "과학이 선택을 대신한다는 말 부인",
+   "at": [
+    8,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "공식이 생기면 욕망이 사라진다고 함",
+   "at": [
+    8,
+    2
+   ]
+  },
+  {
+   "source": "readers",
+   "target": "underground-man",
+   "label": "법칙대로 고를 뿐이라고 반박",
+   "at": [
+    8,
+    3
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "피아노 건반이 되기를 거부",
+   "at": [
+    8,
+    4
+   ]
+  },
+  {
+   "source": "readers",
+   "target": "underground-man",
+   "label": "자유를 침범하는 게 아니라고 함",
+   "at": [
+    8,
+    5
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "산술 앞의 자유를 묻다",
+   "at": [
+    8,
+    6
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "신사에게 개혁 질문",
+   "at": [
+    9,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "2x2=4는 무례",
+   "at": [
+    9,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "고통도 사랑함",
+   "at": [
+    9,
+    3
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "수정 궁전 믿음을 지적",
+   "at": [
+    10,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "닭장 궁전으로 거부",
+   "at": [
+    10,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "타협 이상을 거부",
+   "at": [
+    10,
+    3
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "지하 찬양 후 모순 인정",
+   "at": [
+    11,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "글을 믿지 않음",
+   "at": [
+    11,
+    2
+   ]
+  },
+  {
+   "source": "readers",
+   "target": "underground-man",
+   "label": "왜 썼는지 물음",
+   "at": [
+    11,
+    3
+   ]
+  },
+  {
+   "source": "readers",
+   "target": "underground-man",
+   "label": "모순된 태도를 비난함",
+   "at": [
+    11,
+    5
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "비난도 스스로 지음",
+   "at": [
+    11,
+    6
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "독자를 위해 쓰지 않음",
+   "at": [
+    11,
+    8
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "독자에게 낭만론 설명",
+   "at": [
+    12,
+    6
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "officer",
+   "label": "술집에서 장교에 밀림",
+   "at": [
+    12,
+    12
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "officer",
+   "label": "장교를 수년간 증오",
+   "at": [
+    12,
+    20
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "anton-antonitch",
+   "label": "외투 깃 살 돈을 미리 빌림",
+   "at": [
+    12,
+    27
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "officer",
+   "label": "장교와 동등하게 부딪힘",
+   "at": [
+    12,
+    28
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "꿈의 속됨을 인정",
+   "at": [
+    13,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "anton-antonitch",
+   "label": "상사 방문",
+   "at": [
+    13,
+    3
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "anton-antonitch",
+   "label": "침묵의 방문",
+   "at": [
+    13,
+    4
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "simonov",
+   "label": "시모노프를 방문",
+   "at": [
+    13,
+    5
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "simonov",
+   "label": "시모노프에게 하찮게 여김",
+   "at": [
+    14,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "zverkov",
+   "label": "즈베르코프 송별 만찬",
+   "at": [
+    14,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "simonov",
+   "label": "만찬 참여를 억지로 얻음",
+   "at": [
+    14,
+    9
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "simonov",
+   "label": "시모노프의 어색한 퇴장",
+   "at": [
+    14,
+    24
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "apollon",
+   "label": "아폴론 임금 체불",
+   "at": [
+    14,
+    36
+   ]
+  },
+  {
+   "source": "zverkov",
+   "target": "underground-man",
+   "label": "존대하는 듯한 모욕",
+   "at": [
+    15,
+    2
+   ]
+  },
+  {
+   "source": "simonov",
+   "target": "underground-man",
+   "label": "시간 변경 통보 누락",
+   "at": [
+    15,
+    8
+   ]
+  },
+  {
+   "source": "zverkov",
+   "target": "underground-man",
+   "label": "급료와 외모를 비하",
+   "at": [
+    15,
+    20
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "ferfitchkin",
+   "label": "페르피치킨과 충돌",
+   "at": [
+    15,
+    32
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "zverkov",
+   "label": "조롱 섞인 건배",
+   "at": [
+    15,
+    59
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "zverkov",
+   "label": "무시 속에 배회",
+   "at": [
+    15,
+    72
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "zverkov",
+   "label": "사과를 거절당함",
+   "at": [
+    15,
+    75
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "simonov",
+   "label": "돈을 빌려 따라감",
+   "at": [
+    15,
+    89
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "zverkov",
+   "label": "복수를 다짐함",
+   "at": [
+    15,
+    99
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "simonov",
+   "label": "시모노프에게 빌린 돈을 떠올림",
+   "at": [
+    16,
+    5
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "zverkov",
+   "label": "즈베르코프의 뺨을 때릴 결심",
+   "at": [
+    16,
+    8
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "trudolyubov",
+   "label": "모두에게 맞을 각오를 함",
+   "at": [
+    16,
+    10
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "anton-antonitch",
+   "label": "안톤 안토니치와의 일을 떠올림",
+   "at": [
+    16,
+    11
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "zverkov",
+   "label": "즈베르코프에게 결투와 복수를 상상",
+   "at": [
+    16,
+    16
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "빈 방에서 젊은 여자를 봄",
+   "at": [
+    16,
+    23
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "어둠 속에서 여자의 눈을 봄",
+   "at": [
+    17,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자 이름과 출신을 물음",
+   "at": [
+    17,
+    6
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "관과 죽은 여자를 말함",
+   "at": [
+    17,
+    39
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "타락과 죽음을 경고",
+   "at": [
+    17,
+    68
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자를 노예라 지적",
+   "at": [
+    17,
+    81
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "가정 행복 설파",
+   "at": [
+    17,
+    100
+   ]
+  },
+  {
+   "source": "liza",
+   "target": "underground-man",
+   "label": "책처럼 말한다고",
+   "at": [
+    17,
+    118
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "매춘 생활을 경고함",
+   "at": [
+    18,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자의 절망에 당혹",
+   "at": [
+    18,
+    4
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "주소를 주고 방문 약속",
+   "at": [
+    18,
+    5
+   ]
+  },
+  {
+   "source": "liza",
+   "target": "underground-man",
+   "label": "학생의 편지를 보임",
+   "at": [
+    18,
+    10
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "anton-antonitch",
+   "label": "안톤에 빌리고 허세",
+   "at": [
+    19,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "simonov",
+   "label": "시모노프에 사과 편지",
+   "at": [
+    19,
+    4
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자 방문 걱정",
+   "at": [
+    19,
+    8
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자 구원 환상",
+   "at": [
+    19,
+    16
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "apollon",
+   "label": "아폴론과 다툼",
+   "at": [
+    19,
+    21
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자 목격 수치",
+   "at": [
+    19,
+    44
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자 앞에서 당황함",
+   "at": [
+    20,
+    2
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "빈곤을 자랑하며 차 권함",
+   "at": [
+    20,
+    5
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "apollon",
+   "label": "아폴론에게 차와 건빵 부탁",
+   "at": [
+    20,
+    9
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "apollon",
+   "label": "아폴론을 죽이겠다며 고함",
+   "at": [
+    20,
+    12
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "모욕하며 침묵으로 괴롭힘",
+   "at": [
+    20,
+    20
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "웃었다며 모욕을 고백함",
+   "at": [
+    20,
+    27
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "냉소적 고백으로 리자 압도",
+   "at": [
+    20,
+    28
+   ]
+  },
+  {
+   "source": "liza",
+   "target": "underground-man",
+   "label": "불행한 그를 이해하며 안김",
+   "at": [
+    20,
+    30
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "수치심 뒤 지배욕을 느낌",
+   "at": [
+    20,
+    32
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자의 눈물과 모욕 인식",
+   "at": [
+    21,
+    1
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자에게 돈을 쥐여줌",
+   "at": [
+    21,
+    5
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "돌아온 5루블 지폐 발견",
+   "at": [
+    21,
+    12
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "liza",
+   "label": "리자와 다시 만나지 않음",
+   "at": [
+    21,
+    22
+   ]
+  },
+  {
+   "source": "underground-man",
+   "target": "readers",
+   "label": "모든 인간은 삶과 단절",
+   "at": [
+    21,
+    24
+   ]
+  }
+ ]
+}
