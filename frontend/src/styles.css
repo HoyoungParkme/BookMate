@@ -756,15 +756,17 @@ body {
   justify-content: center;
   align-items: flex-end;
   gap: clamp(10px, 2.4vw, 28px);
-  padding: 34px 0 0;
+  padding: 34px 8px 0;
   perspective: 900px;
+  justify-content: safe center;
+  overflow-x: auto;
 }
 .volume {
   position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
-  width: clamp(72px, 7vw, 108px);
+  width: clamp(104px, 10vw, 136px);
   aspect-ratio: 5 / 7;
   padding: 12px 10px 10px 16px;
   border: 0;

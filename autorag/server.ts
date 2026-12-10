@@ -22,11 +22,11 @@ function buildChapterSets(): string[] {
 		books.push(book.name);
 		const meta = JSON.parse(readFileSync(join(CORPUS, book.name, "book.json"), "utf8"));
 		const ids: number[] = meta.chapters.map((c: { id: number }) => c.id);
-		// 장이 많은 책은 묶음 수가 폭발하므로 "처음부터 N장까지"와 "한 장만" 묶음만 만든다.
+		// 장이 많은 책은 묶음 수가 폭발하므로 "처음부터 N장까지" 묶음만 만든다 (화면도 그렇게 고른다).
 		const masks: number[][] =
 			ids.length <= 6
 				? Array.from({ length: (1 << ids.length) - 1 }, (_, m) => ids.filter((_, i) => (m + 1) & (1 << i)))
-				: [...ids.map((_, i) => ids.slice(0, i + 1)), ...ids.slice(1).map((id) => [id])];
+				: ids.map((_, i) => ids.slice(0, i + 1));
 		for (const picked of masks) {
 			const dir = join(SETS, book.name, `s-${picked.join("-")}`);
 			mkdirSync(dir, { recursive: true });
@@ -89,6 +89,8 @@ const agent = new AutoRAGAgent({
 });
 let ready = false;
 let indexError = "";
+// 새 책 색인이 뒤에서 도는 중인지
+let indexing = false;
 agent
 	.refresh(false)
 	.then(() => {
@@ -221,29 +223,36 @@ Bun.serve({
 	idleTimeout: 255,
 	async fetch(req) {
 		const url = new URL(req.url);
-		if (url.pathname === "/health") return Response.json({ ready, indexError, books });
+		if (url.pathname === "/health") return Response.json({ ready: ready && !indexing, indexError, books });
 		if (url.pathname === "/refresh" && req.method === "POST") {
-			// 원문 폴더를 다시 읽어 범위 묶음을 만들고 AutoRAG 색인을 갱신한다.
-			const run = queue.then(async () => {
-				const started = Date.now();
-				const before = books;
-				books = buildChapterSets();
-				const trace: Record<string, unknown>[] = [
-					{ step: "scan", detail: `원문 폴더에서 책 ${books.length}권 확인 (새 책: ${books.filter((b) => !before.includes(b)).join(", ") || "없음"})`, ms: Date.now() - started },
-				];
-				await agent.refresh(false);
-				ready = true;
-				indexError = "";
-				trace.push({ step: "index", detail: "AutoRAG 색인 갱신 완료 (바뀐 파일만 다시 임베딩)", ms: Date.now() - started });
-				return { ready, books, ms: Date.now() - started, trace };
-			});
+			// 원문 폴더를 다시 읽어 범위 묶음을 만들고, 색인은 뒤에서 돌린다 (몇 분 걸려 연결 제한을 넘는다).
+			// 끝났는지는 /health 의 ready 로 확인한다.
+			const before = books;
+			books = buildChapterSets();
+			const added = books.filter((b) => !before.includes(b));
+			indexing = true;
+			indexError = "";
+			const started = Date.now();
+			const run = queue.then(() => agent.refresh(false));
 			queue = run.catch(() => undefined);
-			try {
-				return Response.json(await run);
-			} catch (error) {
-				console.error(error);
-				return Response.json({ error: String(error) }, { status: 502 });
-			}
+			run
+				.then(() => console.log(`refresh done in ${Date.now() - started}ms`))
+				.catch((error) => {
+					indexError = String(error);
+					console.error(error);
+				})
+				.finally(() => {
+					indexing = false;
+				});
+			return Response.json({
+				ready: false,
+				books,
+				ms: 0,
+				trace: [
+					{ step: "scan", detail: `원문 폴더에서 책 ${books.length}권 확인 (새 책: ${added.join(", ") || "없음"})` },
+					{ step: "index", detail: "AutoRAG 색인 시작. 바뀐 파일만 다시 임베딩합니다. 준비되면 상태가 '색인 준비됨'으로 바뀝니다." },
+				],
+			});
 		}
 		if (url.pathname === "/search" && req.method === "POST") {
 			const body = (await req.json()) as SearchBody;

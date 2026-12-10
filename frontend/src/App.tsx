@@ -6,7 +6,7 @@ import Sidebar from "./components/Sidebar";
 import LibraryPanel from "./components/LibraryPanel";
 import SourceViewer from "./components/SourceViewer";
 import ChatThread from "./components/ChatThread";
-import ChapterShelf from "./components/ChapterShelf";
+import BookShelf from "./components/BookShelf";
 import SidePanel, { type PanelTab } from "./components/SidePanel";
 import RelationView, { type GraphSelection } from "./components/RelationView";
 import RelationPanel from "./components/RelationPanel";
@@ -38,6 +38,8 @@ export default function App() {
   // 범위가 바뀌면 세션을 새로 시작한다. 늦게 도착한 이전 세션 응답은 epoch 비교로 버린다.
   const sessionId = useRef<string | undefined>(undefined);
   const epoch = useRef(0);
+  // 답이 흘러나오는 동안 새 질문이 겹쳐 들어가지 않게 막는다.
+  const busy = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   function loadBooks() {
@@ -139,7 +141,8 @@ export default function App() {
 
   async function ask(raw: string) {
     const q = raw.trim();
-    if (!book || !character || !q || pending || selected.length === 0) return;
+    if (!book || !character || !q || pending || busy.current || selected.length === 0) return;
+    busy.current = true;
     const myEpoch = epoch.current;
     setQuestion("");
     setThread((t) => [...t, { kind: "user", id: nextId++, text: q }]);
@@ -188,6 +191,7 @@ export default function App() {
       ]);
     } finally {
       if (myEpoch === epoch.current) setPending(false);
+      busy.current = false;
     }
   }
 
@@ -299,7 +303,7 @@ export default function App() {
         ) : (
           <>
           {book && !thread.some((item) => item.kind !== "notice") && (
-            <ChapterShelf book={book} readTo={readTo} onPick={pickChapter} />
+            <BookShelf books={books} bookId={bookId} onPick={pickBook} />
           )}
           <ChatThread
             items={thread}
