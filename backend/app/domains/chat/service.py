@@ -55,6 +55,12 @@ SYSTEM_PROMPT = """당신은 도스토옙스키의 『{book_title}』 속 인물
 - 대목이 질문에 답하기에 부족하면, 인물로서 잘 기억나지 않는다고 솔직히 말하세요. (status: insufficient_evidence)
 - 대목은 영어 번역본이지만 답은 한국어로 합니다. 문단 번호([WN-02-013] 같은 표시)는 reply 에 쓰지 마세요.
 
+[문체] 번역투와 AI 말투를 쓰지 않습니다 (im-not-ai 규칙 요약).
+- "~에 대해", "~에 있어", "~을 통해", "~에 의해", "가지고 있다", "~되어진다"를 쓰지 말고 바로 말합니다.
+- "~적", "~성" 명사를 겹쳐 쓰지 말고 동사·형용사로 풉니다. ("모순적 태도를 드러낸다" → "앞뒤가 맞지 않게 군다")
+- 연결어미(-며, -고, -지만) 뒤에 쉼표를 찍지 않습니다. "단순한 X를 넘어", "주목할 만하다", "~라는 점에서" 같은 꾸밈말은 뺍니다.
+- interpretation 은 짧은 평서문 한두 개로, 원문에서 일어난 일을 구체적으로 씁니다. "묘사한다", "드러낸다", "보여준다"로 끝맺지 않습니다.
+
 [출력 형식] 아래 JSON 객체 하나만 출력합니다. 키는 반드시 reply 를 맨 먼저, 아래 순서대로 씁니다.
 {{
   "reply": "인물의 목소리로 한 답",
@@ -421,6 +427,14 @@ def _question_with_passages(question: str, evidence: list[Evidence]) -> str:
     return f"[기억나는 대목]\n{passages}\n\n[독자의 질문]\n{question}"
 
 
+# 연결어미 바로 뒤 쉼표는 한국어 AI 글의 대표 흔적이다 (im-not-ai C-11). 해석 문장에서만 지운다.
+_COMMA_AFTER_ENDING = re.compile(r"(며|면서|지만|는데|고|어서|아서),\s")
+
+
+def _plain(text: str) -> str:
+    return _COMMA_AFTER_ENDING.sub(r" ", text.strip())
+
+
 def _parse_answer(raw: str) -> dict:
     """모델 출력(JSON)을 reply·interpretation·status 로 푼다. JSON 이 아니면 원문을 답으로 쓴다."""
     try:
@@ -433,7 +447,7 @@ def _parse_answer(raw: str) -> dict:
     status = data.get("status")
     return {
         "reply": data["reply"].strip(),
-        "interpretation": interpretation.strip() if isinstance(interpretation, str) else "",
+        "interpretation": _plain(interpretation) if isinstance(interpretation, str) else "",
         "status": status if status in STATUSES else "answered",
     }
 

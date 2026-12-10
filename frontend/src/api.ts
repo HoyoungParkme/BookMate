@@ -112,7 +112,7 @@ export async function sendChatStream(
       onEvent(event);
     }
   }
-  if (!finished) throw new Error("응답이 중간에 끊겼습니다");
+  if (!finished) throw new Error("답이 중간에 끊겼어요");
 }
 
 // ---- 백엔드 없이 화면을 띄울 때 쓰는 내장 응답 (VITE_MOCK=1) ----
