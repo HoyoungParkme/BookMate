@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { layout, pairKey, type GraphView, type Person } from "../graph";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { pairKey, type GraphView, type Person } from "../graph";
 
 export type GraphSelection = { kind: "person"; id: string } | { kind: "pair"; a: string; b: string } | null;
 
@@ -18,34 +18,68 @@ interface Props {
   onTalk: () => void;
 }
 
-/** 좁은 화면에서는 세로로 긴 캔버스를 써서 글자가 작아지지 않게 한다. */
-function useNarrow(query = "(max-width: 860px)"): boolean {
-  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches);
+/** 관계도 상자의 실제 너비를 잰다. viewBox 를 줄여 그리지 않고 실제 픽셀로 그려야 글자가 작아지지 않는다. */
+function useWidth<T extends HTMLElement>(): [RefObject<T>, number] {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
   useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = () => setNarrow(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [query]);
-  return narrow;
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    setWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width];
 }
+
+type Point = { x: number; y: number };
+
+/** 관계가 가장 많은 인물을 가운데, 나머지를 타원 위에 둔다. 좌우 여백은 옆에 붙는 이름표 자리다. */
+function placePeople(people: Person[], W: number, H: number): Record<string, Point> {
+  const out: Record<string, Point> = {};
+  if (people.length === 0) return out;
+  const cx = W / 2;
+  const cy = H / 2;
+  out[people[0].id] = { x: cx, y: cy };
+  const rest = people.slice(1);
+  const rx = Math.max(70, W / 2 - (W < NARROW ? 64 : 170));
+  const ry = Math.max(60, H / 2 - 80);
+  rest.forEach((p, i) => {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / rest.length;
+    out[p.id] = { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+  });
+  return out;
+}
+
+/** 이 너비보다 좁으면 세로로 긴 캔버스를 쓰고 이름표를 위/아래에만 둔다. */
+const NARROW = 640;
 
 /** 가운데: 고른 장까지의 인물 관계도와 인물 카드 */
 export default function RelationView(props: Props) {
   const { bookTitle, readToTitle, chapterTitle, graph, selection, onSelect, picked, canPick, onTogglePick, onTalk } = props;
-  const narrow = useNarrow();
-  const W = narrow ? 400 : 760;
-  const H = narrow ? 520 : 420;
-  const pos = layout(graph.people, W, H);
-  const max = Math.max(1, ...graph.edges.map((e) => e.count));
-  const isActivePerson = (id: string) =>
-    selection == null ||
-    (selection.kind === "person" && (selection.id === id || graph.edges.some((e) => e.count > 0 && pairKey(e.a, e.b) === pairKey(selection.id, id)))) ||
-    (selection.kind === "pair" && (selection.a === id || selection.b === id));
+  const [boxRef, measured] = useWidth<HTMLDivElement>();
+  // 마우스를 올린 인물/선: 누르지 않아도 관련 없는 것을 흐리게 해서 미리 보여 준다.
+  const [hover, setHover] = useState<GraphSelection>(null);
+  const W = measured || 760;
+  const narrow = W < NARROW;
+  const H = narrow ? 680 : 500;
+  const pos = placePeople(graph.people, W, H);
+  const maxEdge = Math.max(1, ...graph.edges.map((e) => e.count));
+  const maxRel = Math.max(1, ...graph.people.map((p) => p.relationCount));
+  const radius = (p: Person) => Math.round(18 + 20 * Math.sqrt(p.relationCount / maxRel));
+  const focus = hover ?? selection;
+  const isActivePerson = (id: string, s: GraphSelection = focus) =>
+    s == null ||
+    (s.kind === "person" && (s.id === id || graph.edges.some((e) => e.count > 0 && pairKey(e.a, e.b) === pairKey(s.id, id)))) ||
+    (s.kind === "pair" && (s.a === id || s.b === id));
   const isActiveEdge = (a: string, b: string) =>
-    selection == null ||
-    (selection.kind === "person" && (selection.id === a || selection.id === b)) ||
-    (selection.kind === "pair" && pairKey(selection.a, selection.b) === pairKey(a, b));
+    focus == null ||
+    (focus.kind === "person" && (focus.id === a || focus.id === b)) ||
+    (focus.kind === "pair" && pairKey(focus.a, focus.b) === pairKey(a, b));
+  const center = graph.people[0] ? pos[graph.people[0].id] : { x: W / 2, y: H / 2 };
+  // 굵은 선이 가는 선을 덮도록 관계 수가 적은 선부터 그린다.
+  const edges = [...graph.edges].sort((x, y) => x.count - y.count);
 
   return (
     <div className="relations">
@@ -65,68 +99,107 @@ export default function RelationView(props: Props) {
       </div>
 
       <figure className="graph-card">
-        <svg className="graph" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${readToTitle}까지의 인물 관계도`}>
-          {graph.edges.map((e) => {
-            const p = pos[e.a];
-            const q = pos[e.b];
-            if (!p || !q) return null;
-            const active = isActiveEdge(e.a, e.b);
-            const mx = (p.x + q.x) / 2;
-            const my = (p.y + q.y) / 2;
-            return (
-              <g
-                key={pairKey(e.a, e.b)}
-                className={`edge${active ? "" : " is-dim"}`}
-                onClick={() => onSelect({ kind: "pair", a: e.a, b: e.b })}
-              >
-                <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="edge-hit" />
-                <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="edge-line" strokeWidth={1.5 + (e.count / max) * 9} />
-                <circle cx={mx} cy={my} r={11} className="edge-badge" />
-                <text x={mx} y={my + 4} className="edge-count">
-                  {e.count}
-                </text>
-              </g>
-            );
-          })}
-          {graph.people.map((p, i) => {
-            const at = pos[p.id];
-            const r = i === 0 ? 30 : 24;
-            const selected =
-              (selection?.kind === "person" && selection.id === p.id) ||
-              (selection?.kind === "pair" && (selection.a === p.id || selection.b === p.id));
-            return (
-              <g
-                key={p.id}
-                className={`node${isActivePerson(p.id) ? "" : " is-dim"}${selected ? " is-selected" : ""}${picked.includes(p.id) ? " is-picked" : ""}`}
-                transform={`translate(${at.x} ${at.y})`}
-                onClick={() => onSelect({ kind: "person", id: p.id })}
-                tabIndex={0}
-                role="button"
-                aria-label={`${p.name}, 관계 ${p.relationCount}개`}
-                onKeyDown={(ev) => {
-                  if (ev.key === "Enter" || ev.key === " ") onSelect({ kind: "person", id: p.id });
-                }}
-              >
-                <circle r={r + 5} className="node-ring" />
-                <circle r={r} fill={p.color} />
-                <text y={6} className="node-initial">
-                  {p.name.slice(0, 1)}
-                </text>
-                <text y={r + 20} className="node-name">
-                  {p.name}
-                </text>
-                <text y={r + 36} className="node-sub">
-                  {chapterTitle(p.first[0])}부터
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+        <div className="graph-box" ref={boxRef} style={{ height: H }} onPointerLeave={() => setHover(null)}>
+          <svg className="graph" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${readToTitle}까지의 인물 관계도`}>
+            {edges.map((e) => {
+              const p = pos[e.a];
+              const q = pos[e.b];
+              if (!p || !q) return null;
+              const active = isActiveEdge(e.a, e.b);
+              const lit = focus != null && active;
+              // 숫자 배지: 아무것도 안 골랐을 땐 2개 이상인 선만, 고르면 관련 선 모두
+              const badge = focus ? active : e.count > 1;
+              const mx = (p.x + q.x) / 2;
+              const my = (p.y + q.y) / 2;
+              return (
+                <g
+                  key={pairKey(e.a, e.b)}
+                  className={`edge${active ? "" : " is-dim"}${lit ? " is-lit" : ""}`}
+                  onClick={() => onSelect({ kind: "pair", a: e.a, b: e.b })}
+                  onPointerEnter={() => setHover({ kind: "pair", a: e.a, b: e.b })}
+                >
+                  <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="edge-hit" />
+                  <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="edge-line" strokeWidth={2.5 + 9.5 * Math.sqrt(e.count / maxEdge)} />
+                  {badge && (
+                    <>
+                      <circle cx={mx} cy={my} r={e.count >= 100 ? 17 : 14} className="edge-badge" />
+                      <text x={mx} y={my} className="edge-count">
+                        {e.count}
+                      </text>
+                    </>
+                  )}
+                </g>
+              );
+            })}
+            {graph.people.map((p) => {
+              const at = pos[p.id];
+              const r = radius(p);
+              const selected =
+                (selection?.kind === "person" && selection.id === p.id) ||
+                (selection?.kind === "pair" && (selection.a === p.id || selection.b === p.id));
+              return (
+                <g
+                  key={p.id}
+                  className={`node${isActivePerson(p.id) ? "" : " is-dim"}${selected ? " is-selected" : ""}${picked.includes(p.id) ? " is-picked" : ""}`}
+                  transform={`translate(${at.x} ${at.y})`}
+                  onClick={() => onSelect({ kind: "person", id: p.id })}
+                  onPointerEnter={() => setHover({ kind: "person", id: p.id })}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${p.name}, 관계 ${p.relationCount}개`}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") onSelect({ kind: "person", id: p.id });
+                  }}
+                >
+                  <circle r={r + 5} className="node-ring" />
+                  <circle r={r} fill={p.color} />
+                  <text className="node-initial" style={{ fontSize: Math.round(r * 0.7) }}>
+                    {p.name.slice(0, 1)}
+                  </text>
+                </g>
+              );
+            })}
+            {/* 이름표는 원과 선 위에 따로 그린다. 가운데에서 먼 쪽(바깥)에 붙여 선과 덜 겹치게 한다. */}
+            {graph.people.map((p, i) => {
+              const at = pos[p.id];
+              const r = radius(p);
+              const dx = i === 0 ? 0 : (at.x - center.x) / (W / 2);
+              const up = i > 0 && at.y < center.y - 1;
+              const side = narrow ? 0 : dx > 0.35 ? 1 : dx < -0.35 ? -1 : 0;
+              const x = side * (r + 10);
+              const y1 = side ? -2 : up ? -(r + 30) : r + 22;
+              const y2 = side ? 17 : up ? -(r + 12) : r + 40;
+              return (
+                <g
+                  key={p.id}
+                  className={`node-label${isActivePerson(p.id) ? "" : " is-dim"}`}
+                  transform={`translate(${at.x} ${at.y})`}
+                  style={{ textAnchor: side > 0 ? "start" : side < 0 ? "end" : "middle" }}
+                  onClick={() => onSelect({ kind: "person", id: p.id })}
+                  onPointerEnter={() => setHover({ kind: "person", id: p.id })}
+                  aria-hidden="true"
+                >
+                  <text x={x} y={y1} className="node-name">
+                    {p.name}
+                  </text>
+                  <text x={x} y={y2} className="node-sub">
+                    {chapterTitle(p.first[0])}부터 · 관계 {p.relationCount}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
         <figcaption className="graph-legend">
           <span>
-            <i className="legend-thin" /> 관계 적음 <i className="legend-thick" /> 관계 많음 · 숫자는 관계 수
+            <i className="legend-dot legend-dot-s" />
+            <i className="legend-dot legend-dot-l" /> 원 크기 = 그 인물의 관계 수
           </span>
-          <span>인물이나 선을 누르면 자세히 볼 수 있어요</span>
+          <span>
+            <i className="legend-thin" />
+            <i className="legend-thick" /> 선 굵기·숫자 = 두 사람 사이 관계 수
+          </span>
+          <span>흐린 인물 = 고른 인물과 직접 관계 없음 · 누르면 자세히 볼 수 있어요</span>
         </figcaption>
       </figure>
 
@@ -138,7 +211,7 @@ export default function RelationView(props: Props) {
             graph={graph}
             chapterTitle={chapterTitle}
             selected={selection?.kind === "person" && selection.id === p.id}
-            dim={!isActivePerson(p.id)}
+            dim={!isActivePerson(p.id, selection)}
             onSelect={onSelect}
             pick={canPick(p.id) ? { on: picked.includes(p.id), toggle: () => onTogglePick(p.id) } : null}
           />
