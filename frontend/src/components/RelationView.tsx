@@ -63,11 +63,11 @@ export default function RelationView(props: Props) {
   const [hover, setHover] = useState<GraphSelection>(null);
   const W = measured || 760;
   const narrow = W < NARROW;
-  const H = narrow ? 680 : 500;
+  const H = narrow ? 600 : 440;
   const pos = placePeople(graph.people, W, H);
   const maxEdge = Math.max(1, ...graph.edges.map((e) => e.count));
   const maxRel = Math.max(1, ...graph.people.map((p) => p.relationCount));
-  const radius = (p: Person) => Math.round(18 + 20 * Math.sqrt(p.relationCount / maxRel));
+  const radius = (p: Person) => Math.round(16 + 14 * Math.sqrt(p.relationCount / maxRel));
   const focus = hover ?? selection;
   const isActivePerson = (id: string, s: GraphSelection = focus) =>
     s == null ||
@@ -87,15 +87,18 @@ export default function RelationView(props: Props) {
         <h2 className="intro-title">
           『{bookTitle}』 {readToTitle}까지의 인물
         </h2>
-        <p className="relations-meta">
-          {graph.people.length}명 · 관계 {graph.relations.length}개
-        </p>
-        <p className="talk-bar">
-          <span>대화할 인물을 고르세요 · 여럿이면 단체 대화 (최대 4명)</span>
-          <button type="button" className="btn-primary" disabled={picked.length === 0} onClick={onTalk}>
-            대화하기 ({picked.length}명)
-          </button>
-        </p>
+        {picked.length > 0 && (
+          // 카드의 "+ 대화 상대"로 한 명 이상 고르면 나타난다. 여럿이면 단체 대화.
+          <div className="talk-bar">
+            <span>
+              {picked.map((id) => graph.people.find((p) => p.id === id)?.name ?? id).join(", ")}
+              {picked.length > 1 ? " · 단체 대화" : ""}
+            </span>
+            <button type="button" className="btn-primary" onClick={onTalk}>
+              대화하기
+            </button>
+          </div>
+        )}
       </div>
 
       <figure className="graph-card">
@@ -153,7 +156,7 @@ export default function RelationView(props: Props) {
                 >
                   <circle r={r + 5} className="node-ring" />
                   <circle r={r} fill={p.color} />
-                  <text className="node-initial" style={{ fontSize: Math.round(r * 0.7) }}>
+                  <text className="node-initial" style={{ fontSize: Math.round(r * 0.62) }}>
                     {p.name.slice(0, 1)}
                   </text>
                 </g>
@@ -167,8 +170,8 @@ export default function RelationView(props: Props) {
               const up = i > 0 && at.y < center.y - 1;
               const side = narrow ? 0 : dx > 0.35 ? 1 : dx < -0.35 ? -1 : 0;
               const x = side * (r + 10);
-              const y1 = side ? -2 : up ? -(r + 30) : r + 22;
-              const y2 = side ? 17 : up ? -(r + 12) : r + 40;
+              const y1 = side ? -2 : up ? -(r + 26) : r + 20;
+              const y2 = side ? 14 : up ? -(r + 10) : r + 36;
               return (
                 <g
                   key={p.id}

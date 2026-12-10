@@ -544,7 +544,7 @@ body {
 .edge.is-lit .edge-line, .edge:hover .edge-line { stroke: var(--accent); }
 .edge-badge { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
 .edge.is-lit .edge-badge { stroke: var(--accent); }
-.edge-count { font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--text-sub); font-family: var(--font-body); }
+.edge-count { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--text-sub); font-family: var(--font-body); }
 .edge.is-lit .edge-count { fill: var(--accent); }
 /* 흐리게: 선은 많이, 인물은 이름이 읽힐 만큼만 */
 .edge.is-dim { opacity: 0.18; }
@@ -553,8 +553,8 @@ body {
 .node-ring { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
 .node.is-selected .node-ring, .node:focus-visible .node-ring { stroke: var(--accent); stroke-width: 3; }
 .node-initial { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; font-family: var(--font-body); }
-.node-name { fill: var(--text); font-size: 15px; font-weight: 700; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
-.node-sub { fill: var(--text-sub); font-size: 12.5px; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.node-name { fill: var(--text); font-size: 13.5px; font-weight: 600; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.node-sub { fill: var(--text-muted); font-size: 11.5px; font-family: var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--text-sub); }
 .graph-legend i { display: inline-block; vertical-align: middle; border-radius: 2px; background: #bfa98a; margin-right: 6px; }
 .legend-thin { width: 22px; height: 2px; }
@@ -856,7 +856,8 @@ body {
 }
 
 /* ---- 단체 대화 (#27): 대화 상대 고르기, 인물별 말풍선 ---- */
-.talk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 13.5px; color: var(--text-muted); }
+.talk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px 10px 16px; border-radius: var(--radius); background: var(--accent-soft); font-size: 14px; font-weight: 600; color: var(--text); }
+.talk-bar .btn-primary { white-space: nowrap; }
 .pick-toggle { float: right; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--text-sub); }
 .pick-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .person.is-picked { border-color: var(--accent); }
