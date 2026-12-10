@@ -83,6 +83,7 @@ export default function ChatThread(props: Props) {
                 key={item.id}
                 id={item.id}
                 data={item.data}
+                streaming={item.streaming === true}
                 characterName={characterName}
                 active={props.activeReplyId === item.id}
                 focused={props.activeReplyId === item.id ? props.focusedEvidence : null}
@@ -113,13 +114,14 @@ export default function ChatThread(props: Props) {
 interface ReplyProps {
   id: number;
   data: ChatResponse;
+  streaming: boolean;
   characterName: string;
   active: boolean;
   focused: number | null;
   onShowEvidence: (replyId: number, index: number | null) => void;
 }
 
-function Reply({ id, data, characterName, active, focused, onShowEvidence }: ReplyProps) {
+function Reply({ id, data, streaming, characterName, active, focused, onShowEvidence }: ReplyProps) {
   const evidence = data.evidence ?? [];
   const status = STATUS[data.status] ?? STATUS.answered;
   const tone = evidence.length === 0 && data.status === "answered" ? STATUS.insufficient_evidence : status;
@@ -129,9 +131,12 @@ function Reply({ id, data, characterName, active, focused, onShowEvidence }: Rep
     <article className={`reply${active ? " is-active" : ""}`} aria-label={`${characterName}의 답변`}>
       <header className="reply-head">
         <span className="reply-name">{characterName}</span>
-        <span className={`pill pill-${tone.tone}`}>{tone.label}</span>
+        {!streaming && <span className={`pill pill-${tone.tone}`}>{tone.label}</span>}
       </header>
-      <p className="reply-text">{data.reply}</p>
+      <p className="reply-text">
+        {data.reply}
+        {streaming && <span className="caret" aria-hidden="true" />}
+      </p>
 
       {data.interpretation?.trim() && (
         <div className="interpretation">

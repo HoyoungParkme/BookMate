@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchBooks, sendChat } from "./api";
+import { fetchBooks, sendChatStream } from "./api";
 import { bookLook, josa } from "./content";
 import type { Book, SourceTarget, ThreadItem } from "./types";
 import Sidebar from "./components/Sidebar";
@@ -143,25 +143,48 @@ export default function App() {
     setQuestion("");
     setThread((t) => [...t, { kind: "user", id: nextId++, text: q }]);
     setPending(true);
+    const replyId = nextId++;
     try {
-      const res = await sendChat({
-        bookId: book.id,
-        characterId: character.id,
-        chapters: selected,
-        question: q,
-        sessionId: sessionId.current,
-        ragEnabled,
-        deep: ragEnabled && deep,
-      });
-      if (myEpoch !== epoch.current) return;
-      sessionId.current = res.sessionId;
-      const id = nextId++;
-      setThread((t) => [...t, { kind: "reply", id, question: q, data: res }]);
-      setActiveReplyId(id);
-      setFocusedEvidence(null);
+      // 검색 기록·근거가 먼저 오고(trace), 답은 글자가 오는 대로 붙인다(delta).
+      await sendChatStream(
+        {
+          bookId: book.id,
+          characterId: character.id,
+          chapters: selected,
+          question: q,
+          sessionId: sessionId.current,
+          ragEnabled,
+          deep: ragEnabled && deep,
+        },
+        (event) => {
+          if (myEpoch !== epoch.current) return;
+          if (event.type === "trace") {
+            const data = { sessionId: "", reply: "", interpretation: "", status: "answered" as const, evidence: event.evidence, trace: event.trace };
+            setThread((t) => [...t, { kind: "reply", id: replyId, question: q, data, streaming: true }]);
+            setActiveReplyId(replyId);
+            setFocusedEvidence(null);
+            setPending(false);
+          } else if (event.type === "delta") {
+            setThread((t) =>
+              t.map((item) =>
+                item.kind === "reply" && item.id === replyId
+                  ? { ...item, data: { ...item.data, reply: item.data.reply + event.text } }
+                  : item,
+              ),
+            );
+          } else if (event.type === "done") {
+            const { type: _type, ...data } = event;
+            sessionId.current = data.sessionId;
+            setThread((t) => t.map((item) => (item.id === replyId ? { kind: "reply", id: replyId, question: q, data } : item)));
+          }
+        },
+      );
     } catch (e) {
       if (myEpoch !== epoch.current) return;
-      setThread((t) => [...t, { kind: "error", id: nextId++, question: q, text: (e as Error).message }]);
+      setThread((t) => [
+        ...t.filter((item) => item.id !== replyId),
+        { kind: "error", id: nextId++, question: q, text: (e as Error).message },
+      ]);
     } finally {
       if (myEpoch === epoch.current) setPending(false);
     }

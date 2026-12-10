@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-API = os.environ.get("API_URL", "http://localhost:8000").rstrip("/") + "/api/chat"
+API = os.environ.get("API_URL", "http://127.0.0.1:8010").rstrip("/") + "/api/chat"
 
 
 def ask(q: dict) -> dict:

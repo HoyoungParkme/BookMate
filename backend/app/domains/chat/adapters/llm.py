@@ -1,5 +1,6 @@
 """OpenAI 호환 LLM 어댑터(LlmPort 구현). router 가 만들어 service 에 넘긴다."""
 import json
+from collections.abc import Iterator
 
 from openai import OpenAI, OpenAIError
 
@@ -22,3 +23,15 @@ class OpenAiLlm:
         except OpenAIError as exc:
             raise ExternalServiceError("모델 호출에 실패했습니다") from exc
         return response.choices[0].message.content or ""
+
+    def stream(self, messages: list[dict], json_mode: bool = False, temperature: float = 0.0) -> Iterator[str]:
+        kwargs = {"response_format": {"type": "json_object"}} if json_mode else {}
+        try:
+            chunks = self._client.chat.completions.create(
+                model=self._model, messages=messages, temperature=temperature, stream=True, **kwargs, **self._extra
+            )
+            for chunk in chunks:
+                if chunk.choices and chunk.choices[0].delta.content:
+                    yield chunk.choices[0].delta.content
+        except OpenAIError as exc:
+            raise ExternalServiceError("모델 호출에 실패했습니다") from exc

@@ -1,4 +1,4 @@
-import type { Book, ChapterText, ChatRequest, ChatResponse, IndexStatus, RefreshResult } from "./types";
+import type { Book, ChapterText, ChatRequest, ChatResponse, IndexStatus, RefreshResult, ChatStreamEvent } from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:8000";
 /** VITE_MOCK=1 이거나 `npm run dev:mock` 이면 백엔드 없이 내장 응답으로 화면을 띄운다(개발용). */
@@ -50,6 +50,51 @@ export function sendChat(body: ChatRequest): Promise<ChatResponse> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+}
+
+/** 답변을 SSE 로 받아 이벤트마다 onEvent 를 부른다. error 이벤트나 중간에 끊긴 응답은 Error 로 던진다. */
+export async function sendChatStream(body: ChatRequest, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
+  if (MOCK) {
+    // 내장 응답 모드: 완성된 답을 조각내어 흘려보낸다.
+    const res = await mockChat(body);
+    onEvent({ type: "trace", trace: res.trace, evidence: res.evidence });
+    for (let i = 0; i < res.reply.length; i += 4) {
+      await new Promise((r) => setTimeout(r, 25));
+      onEvent({ type: "delta", text: res.reply.slice(i, i + 4) });
+    }
+    onEvent({ type: "done", ...res });
+    return;
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/chat/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(`서버에 연결할 수 없습니다 (${API_URL})`);
+  }
+  if (!res.ok || !res.body) throw new Error(`요청 실패 (HTTP ${res.status})`);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finished = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? "";
+    for (const block of blocks) {
+      if (!block.startsWith("data:")) continue;
+      const event = JSON.parse(block.slice(5)) as ChatStreamEvent;
+      if (event.type === "error") throw new Error(event.detail);
+      if (event.type === "done") finished = true;
+      onEvent(event);
+    }
+  }
+  if (!finished) throw new Error("응답이 중간에 끊겼습니다");
 }
 
 // ---- 백엔드 없이 화면을 띄울 때 쓰는 내장 응답 (VITE_MOCK=1) ----

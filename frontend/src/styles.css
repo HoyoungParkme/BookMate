@@ -697,3 +697,18 @@ body {
   .btn-primary { width: 64px; }
   .panel { width: 100vw; }
 }
+
+/* 답변이 글자 단위로 들어오는 동안 깜빡이는 커서 */
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  opacity: 0.6;
+  animation: caret-blink 1s steps(2) infinite;
+}
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
