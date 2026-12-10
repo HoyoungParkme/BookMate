@@ -29,8 +29,10 @@ export function evidenceLabel(ev: Evidence): string {
 
 /** 검색 과정 요약: 검색어와 전체 소요 시간 */
 export function traceSummary(trace: TraceStep[]): { query: string; ms: number } {
-  const query = trace.find((t) => t.step === "query")?.detail ?? "";
-  const ms = trace.reduce((sum, t) => sum + (typeof t.ms === "number" ? t.ms : 0), 0);
+  const query = (trace.find((t) => t.step === "query")?.detail ?? "").replace(/^영어 검색어:\s*/, "");
+  // done 단계의 ms 가 검색 전체 시간이다. 단계별 ms 를 더하면 두 번 센다.
+  const done = trace.find((t) => t.step === "done" && typeof t.ms === "number")?.ms;
+  const ms = done ?? trace.reduce((sum, t) => sum + (typeof t.ms === "number" ? t.ms : 0), 0);
   return { query, ms };
 }
 
