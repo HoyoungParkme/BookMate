@@ -5,12 +5,16 @@ interface Props {
   books: Book[];
   bookId: string | null;
   onPick: (bookId: string) => void;
+  /** 첫 화면(이어 읽기 카드)에서 고른 장. 대화 전 화면에서만 쓴다 */
+  readTo?: number | null;
+  /** 사이드바와 같은 장 고르기 핸들러(App 의 pickChapter) */
+  onPickChapter?: (chapterId: number) => void;
   /** 대화가 시작되면 선반을 얇은 책등 줄로 접는다 */
   compact?: boolean;
 }
 
-/** 서재의 책을 선반에 세워 보여 주는 책 고르기. 장(읽은 범위)은 왼쪽 목록에서 고른다. App 에서 쓴다. */
-export default function BookShelf({ books, bookId, onPick, compact = false }: Props) {
+/** 대화 전: 지금 책의 "이어 읽기" 카드(장 고르기 칩 + 다른 책). 대화 중: 얇은 책등 줄. App 에서 쓴다. */
+export default function BookShelf({ books, bookId, onPick, readTo = null, onPickChapter = () => {}, compact = false }: Props) {
   if (compact) {
     return (
       <nav className="shelf-strip" aria-label="읽을 책 바꾸기">
@@ -35,42 +39,59 @@ export default function BookShelf({ books, bookId, onPick, compact = false }: Pr
       </nav>
     );
   }
+  const book = books.find((b) => b.id === bookId) ?? null;
+  if (!book) return null;
+  const look = bookLook(book.id);
+  const others = books.filter((b) => b.id !== book.id);
   return (
-    <section className="shelf" aria-label="읽을 책 고르기">
-      <header className="shelf-head">
-        <p className="shelf-title">
-          서재
-          <span>책 {books.length}권 · 원문에서만 답하는 인물들</span>
-        </p>
-        <p className="shelf-meta">
-          {books.length} VOLUMES · AUTORAG INDEXED
-        </p>
-      </header>
-      <div className="shelf-row">
-        {books.map((book) => {
-          const look = bookLook(book.id);
-          const current = book.id === bookId;
-          return (
-            <button
-              key={book.id}
-              type="button"
-              className={`volume${current ? " is-read is-current" : ""}`}
-              style={{ ["--cover" as string]: look.cover }}
-              aria-pressed={current}
-              aria-label={`${book.title} 고르기`}
-              onClick={() => onPick(book.id)}
-            >
-              <span className="volume-no">{look.year || ""}</span>
-              <span className="volume-title">{book.title}</span>
-              <span className="volume-en">{look.titleEn}</span>
-              <span className="volume-count">
-                {book.author} · {book.chapters.length}장
-              </span>
-            </button>
-          );
-        })}
+    <section className="landing" aria-label="이어 읽기">
+      <div className="landing-card">
+        <div className="landing-cover" style={{ ["--cover" as string]: look.cover }} aria-hidden="true">
+          <span className="landing-cover-title">{book.title}</span>
+          {look.titleEn && <span className="landing-cover-en">{look.titleEn}</span>}
+        </div>
+        <div className="landing-body">
+          <p className="landing-meta">
+            {[book.author, look.year || null, `${book.chapters.length}장`].filter(Boolean).join(" · ")}
+          </p>
+          <h2 className="landing-title" id="landing-progress">
+            어디까지 읽었나요?
+          </h2>
+          <p className="landing-sub">
+            고른 장까지만 인물이 기억하고, AutoRAG도 그 장 안의 원문에서만 근거를 찾아요.
+          </p>
+          <div className="landing-chips" role="radiogroup" aria-labelledby="landing-progress">
+            {book.chapters.map((c) => {
+              const current = c.id === readTo;
+              const read = readTo != null && c.id < readTo;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={current}
+                  className={`landing-chip${current ? " is-current" : ""}${read ? " is-read" : ""}`}
+                  title={`${c.paragraphs}문단`}
+                  onClick={() => onPickChapter(c.id)}
+                >
+                  {c.title}
+                </button>
+              );
+            })}
+          </div>
+          {others.length > 0 && (
+            <p className="landing-others">
+              다른 책
+              {others.map((b) => (
+                <button key={b.id} type="button" className="landing-other" onClick={() => onPick(b.id)}>
+                  <span className="landing-other-dot" style={{ background: bookLook(b.id).cover }} aria-hidden="true" />
+                  {b.title}
+                </button>
+              ))}
+            </p>
+          )}
+        </div>
       </div>
-      <div className="shelf-board" aria-hidden="true" />
     </section>
   );
 }

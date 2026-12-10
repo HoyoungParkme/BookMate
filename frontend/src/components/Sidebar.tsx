@@ -10,6 +10,8 @@ interface Props {
   loading: boolean;
   onPickBook: (id: string) => void;
   onPickChapter: (id: number) => void;
+  /** 첫 화면에서는 가운데 카드가 장을 고르므로 목록을 숨긴다 */
+  hideChapters?: boolean;
   graph: GraphView | null;
   graphAvailable: boolean;
   onOpenGraph: () => void;
@@ -51,6 +53,7 @@ export default function Sidebar(props: Props) {
         </div>
       </section>
 
+      {!props.hideChapters && (
       <section className="side-block">
         <h2 className="side-label" id="progress-label">
           어디까지 읽었나요?
@@ -76,6 +79,7 @@ export default function Sidebar(props: Props) {
           })}
         </div>
       </section>
+      )}
 
       {graphAvailable && (
         <button type="button" className="graph-link" onClick={onOpenGraph}>
