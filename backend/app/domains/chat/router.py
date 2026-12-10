@@ -1,0 +1,59 @@
+"""대화 HTTP 엔드포인트(/api 아래). main 이 include 한다."""
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.db import get_db
+from app.domains.chat import service
+from app.domains.chat.adapters.autorag import AutoRagSearch
+from app.domains.chat.adapters.llm import OpenAiLlm
+from app.domains.chat.ports import LlmPort, SearchPort
+from app.domains.chat.schemas import ChatRequest, ChatResponse, MessagesResponse
+
+router = APIRouter()
+
+
+def get_books() -> list[dict]:
+    return service.load_books(settings.corpus_dir)
+
+
+def get_search() -> SearchPort:
+    return AutoRagSearch(settings.autorag_url)
+
+
+def get_llm() -> LlmPort:
+    return OpenAiLlm(settings.openai_api_key, settings.openai_base_url, settings.chat_model)
+
+
+@router.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
+
+
+@router.get("/books")
+def list_books(books: list[dict] = Depends(get_books)) -> list[dict]:
+    return books
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat(
+    request: ChatRequest,
+    db: Session = Depends(get_db),
+    books: list[dict] = Depends(get_books),
+    search: SearchPort = Depends(get_search),
+    llm: LlmPort = Depends(get_llm),
+):
+    try:
+        return service.chat(db, request, books, search, llm)
+    except service.InvalidChatRequest as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except service.UpstreamFailure as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/sessions/{session_id}/messages", response_model=MessagesResponse)
+def get_messages(session_id: str, db: Session = Depends(get_db)):
+    try:
+        return service.get_messages(db, session_id)
+    except service.SessionNotFound as exc:
+        raise HTTPException(status_code=404, detail="없는 세션입니다") from exc
