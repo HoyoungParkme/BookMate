@@ -145,12 +145,12 @@ async function search(body: SearchBody) {
 	if (body.mode === "deep") {
 		const query = body.queries[body.queries.length - 1] ?? "";
 		let final: Awaited<ReturnType<typeof agent.searchDocuments>> | undefined;
-		// Agent 탐색은 오래 걸릴 수 있어 제한 시간을 둔다. 넘기면 빠른 검색으로 넘어간다.
+		// Agent 탐색은 도구 호출을 8~10번 차례로 해서 60~100초 걸린다. 25초 안에 범위 안 근거를 못 찾으면 빠른 검색으로 넘어간다.
 		// 첫 답(preliminary)에 범위 안 근거가 있으면 바로 돌려준다. 뒤따르는 재검증은 1~2분 더 걸리므로
 		// 뒤에서 마저 끝나게 두고(leftover), 다음 검색은 그것이 끝난 뒤에 시작한다.
 		// 응답을 돌려준 뒤 남은 Agent 작업은 stop 으로 끊는다. 그래야 다음 검색이 기다리지 않는다.
 		const stop = new AbortController();
-		const limit = AbortSignal.any([stop.signal, AbortSignal.timeout(Number(env("DEEP_TIMEOUT_MS", "90000")))]);
+		const limit = AbortSignal.any([stop.signal, AbortSignal.timeout(Number(env("DEEP_TIMEOUT_MS", "25000")) + 5000)]);
 		let early: (() => void) | undefined;
 		const gotFirst = new Promise<void>((resolve) => (early = resolve));
 		let returned = false;
@@ -177,7 +177,15 @@ async function search(body: SearchBody) {
 				if (!returned) trace.push({ step: "agent", detail: `Agent 탐색 중단: ${limit.aborted ? "제한 시간 초과" : String(error).slice(0, 120)}`, ms: elapsed() });
 			}
 		})();
-		await Promise.race([loop, gotFirst]);
+		// Agent는 모델 호출 도중에는 abort 신호를 보지 않으므로, 기다림은 타이머로 따로 끊는다.
+		const deadline = Number(env("DEEP_TIMEOUT_MS", "25000"));
+		const timedOut = new Promise<void>((resolve) =>
+			setTimeout(() => {
+				if (!returned) trace.push({ step: "agent", detail: `Agent 탐색 ${deadline / 1000}초 제한, 여기까지 찾은 것으로 진행`, ms: elapsed() });
+				resolve();
+			}, deadline),
+		);
+		await Promise.race([loop, gotFirst, timedOut]);
 		returned = true;
 		stop.abort();
 		leftover = loop;
